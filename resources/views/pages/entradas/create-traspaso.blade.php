@@ -38,4 +38,6 @@
         'lotesDisponibles' => $lotesDisponibles,
         'origenLotesId' => $origenLotesId,
     ])
+
+    @include('partials.buscador-cliente')
 </x-layouts::app>

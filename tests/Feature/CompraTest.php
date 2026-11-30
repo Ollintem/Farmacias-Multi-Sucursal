@@ -73,6 +73,9 @@ test('el formulario de compra muestra productos, cantidades y fechas', function 
 
     $response->assertOk()
         ->assertSee('Lotes de la compra')
+        ->assertSee('Agregar lotes')
+        ->assertSee('Productos disponibles')
+        ->assertSee('Buscar código o nombre')
         ->assertSee('Cantidad')
         ->assertSee('Fecha de entrada')
         ->assertSee('Fecha de caducidad')

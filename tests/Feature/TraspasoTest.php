@@ -97,6 +97,9 @@ test('el formulario de traspaso solo muestra lotes disponibles y no caducados', 
 
     $response->assertOk()
         ->assertSee('Lotes a traspasar')
+        ->assertSee('Agregar lotes')
+        ->assertSee('Lotes disponibles')
+        ->assertSee('Buscar código o nombre')
         ->assertSee('LOTVIG001')
         ->assertDontSee('LOTCAD001');
 });

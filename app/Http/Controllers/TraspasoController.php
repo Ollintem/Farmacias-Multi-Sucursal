@@ -6,6 +6,7 @@ use App\Models\Inventario;
 use App\Models\Lote;
 use App\Models\Sucursal;
 use App\Models\Traspaso;
+use App\Services\InventarioService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,8 @@ use Illuminate\View\View;
 
 class TraspasoController extends Controller
 {
+    public function __construct(private readonly InventarioService $inventarioService) {}
+
     /**
      * Redirige al listado unificado de entradas filtrado por traspasos.
      *
@@ -68,22 +71,8 @@ class TraspasoController extends Controller
 
         $origenLotesId = $esSuperAdmin ? ($elegidoValido ? $elegidoId : null) : ($fija !== null ? $fija->id : null);
 
-        $lotesDisponibles = ($elegidoValido && $origenLotesId)
-            ? Lote::query()
-                ->with(['producto.presentacionesPrecio.presentacion', 'inventarios' => fn ($query) => $query->where('id_sucursal', $origenLotesId)])
-                ->whereHas('inventarios', fn ($query) => $query->where('id_sucursal', $origenLotesId)->where('stock_individual', '>', 0))
-                ->where(function ($query): void {
-                    $query->whereNull('fecha_de_caducidad')
-                        ->orWhere('fecha_de_caducidad', '>=', now()->toDateString());
-                })
-                ->where(function ($query): void {
-                    $query->whereNull('fecha_caducidad')
-                        ->orWhere('fecha_caducidad', '>=', now()->toDateString());
-                })
-                ->orderBy('folio')
-                ->get()
-                ->filter(fn (Lote $lote) => ! $lote->estaCaducado() && (int) $lote->inventarios->sum('stock_individual') > 0)
-                ->values()
+        $lotesDisponibles = $elegidoValido && $origenLotesId
+            ? $this->inventarioService->lotesDisponiblesParaTraspaso($origenLotesId)
             : collect();
 
         $sucursalOrigenLotes = $origenLotesId !== null ? $sucursales->firstWhere('id', $origenLotesId) : null;

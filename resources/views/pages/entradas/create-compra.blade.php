@@ -28,5 +28,8 @@
 
     @include('pages.entradas.components.script-compra', [
         'presentacionPorProducto' => $presentacionPorProducto,
+        'productos' => $productos,
     ])
+
+    @include('partials.buscador-cliente')
 </x-layouts::app>

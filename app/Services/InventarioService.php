@@ -129,6 +129,45 @@ class InventarioService
     }
 
     /**
+     * Lotes con existencia disponible de una sucursal para traspasos.
+     *
+     * Solo incluye lotes con stock individual positivo en la sucursal y cuya
+     * fecha de caducidad efectiva no haya pasado. El stock se acota a la fila
+     * de inventario de la sucursal para no mezclar existencias de otras.
+     *
+     * Entrada: id de la sucursal origen.
+     * Salida: colección de lotes ordenados por folio.
+     *
+     * @return Collection<int, Lote>
+     */
+    public function lotesDisponiblesParaTraspaso(int $idSucursal): Collection
+    {
+        $hoy = Carbon::today()->toDateString();
+
+        return Lote::query()
+            ->with([
+                'producto.presentacionesPrecio.presentacion',
+                'inventarios' => fn ($query) => $query->where('inventario.id_sucursal', $idSucursal),
+            ])
+            ->whereHas(
+                'inventarios',
+                fn (Builder $query) => $query->where('inventario.id_sucursal', $idSucursal)->where('inventario.stock_individual', '>', 0)
+            )
+            ->where(function (Builder $query) use ($hoy): void {
+                $query->whereNull('lotes.fecha_de_caducidad')
+                    ->orWhere('lotes.fecha_de_caducidad', '>=', $hoy);
+            })
+            ->where(function (Builder $query) use ($hoy): void {
+                $query->whereNull('lotes.fecha_caducidad')
+                    ->orWhere('lotes.fecha_caducidad', '>=', $hoy);
+            })
+            ->orderBy('folio')
+            ->get()
+            ->filter(fn (Lote $lote) => ! $lote->estaCaducado() && (int) $lote->inventarios->sum('stock_individual') > 0)
+            ->values();
+    }
+
+    /**
      * Lotes con existencia que vencen dentro de la ventana indicada.
      *
      * Incluye los ya caducados (cualquier fecha anterior a hoy), que quedan
