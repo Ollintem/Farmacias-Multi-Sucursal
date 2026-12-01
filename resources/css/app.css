@@ -75,12 +75,17 @@
         --color-accent: #0e9384;
         --color-accent-content: #ffffff;
         --color-accent-foreground: #ffffff;
-        background:
-            radial-gradient(480px 240px at 20% 0%, rgba(16,185,129,0.18) 0%, transparent 55%),
-            radial-gradient(520px 300px at 90% 12%, rgba(6,182,212,0.12) 0%, transparent 60%),
-            linear-gradient(180deg, #223e44 0%, #20444c 42%, #1a343b 100%);
-        box-shadow: 10px 0 32px rgba(10, 25, 30, 0.28), inset 1px 0 0 rgba(255,255,255,0.06);
-        backdrop-filter: blur(6px);
+        background-color: rgba(18, 48, 56, 0.82);
+        background-image:
+            radial-gradient(70% 45% at 12% 0%, rgba(45, 212, 191, 0.22) 0%, transparent 62%),
+            radial-gradient(60% 40% at 100% 8%, rgba(34, 211, 238, 0.16) 0%, transparent 60%),
+            linear-gradient(180deg, rgba(36, 72, 80, 0.86) 0%, rgba(24, 54, 62, 0.90) 45%, rgba(13, 38, 45, 0.94) 100%);
+        box-shadow:
+            14px 0 40px -18px rgba(3, 20, 24, 0.65),
+            inset 0 1px 0 rgba(255, 255, 255, 0.08),
+            inset -1px 0 0 rgba(255, 255, 255, 0.07);
+        backdrop-filter: blur(18px) saturate(150%);
+        -webkit-backdrop-filter: blur(18px) saturate(150%);
     }
 
     .erp-sidebar::before {
@@ -96,96 +101,6 @@
     /* --- Navegación con animación stagger --- */
     .erp-nav {
         --erp-stagger: 0.06s;
-    }
-    .erp-nav [data-flux-sidebar-item] {
-        position: relative;
-        min-height: 2.7rem;
-        border-radius: 0.85rem;
-        border: 1px solid transparent;
-        color: #cbd9d6;
-        font-size: 0.88rem;
-        font-weight: 500;
-        letter-spacing: 0.015em;
-        line-height: 1.35;
-        margin: 2px 0;
-        padding-left: 0.7rem;
-        overflow: hidden;
-        isolation: isolate;
-        transform: translateZ(0);
-        transition: background 0.28s cubic-bezier(0.2,0.8,0.2,1), color 0.22s ease, border-color 0.28s ease, transform 0.28s cubic-bezier(0.2,0.8,0.2,1), box-shadow 0.28s ease;
-        animation: erpNavIn 0.5s cubic-bezier(0.2,0.8,0.2,1) both;
-        animation-delay: calc(var(--i, 0) * 55ms + 80ms);
-    }
-    .erp-nav [data-flux-sidebar-item]::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(90deg, rgba(255,255,255,0.06) 0%, transparent 70%);
-        opacity: 0;
-        transition: opacity 0.28s ease;
-        pointer-events: none;
-    }
-    .erp-nav [data-flux-sidebar-item]::after {
-        content: "";
-        position: absolute;
-        left: 0.55rem;
-        top: 50%;
-        width: 3px;
-        height: 0;
-        border-radius: 9999px;
-        background: linear-gradient(180deg, #34d399, #0e9384);
-        transform: translateY(-50%);
-        transition: height 0.32s cubic-bezier(0.2,0.8,0.2,1), opacity 0.22s ease;
-        opacity: 0;
-    }
-
-    .erp-nav [data-flux-sidebar-item]:hover {
-        background: rgba(255,255,255,0.07);
-        border-color: rgba(255,255,255,0.09);
-        color: #ffffff;
-        transform: translateX(2px);
-        box-shadow: 0 4px 14px rgba(0,0,0,0.18);
-    }
-    .erp-nav [data-flux-sidebar-item]:hover::before { opacity: 1; }
-    .erp-nav [data-flux-sidebar-item]:hover::after { height: 18px; opacity: 1; }
-    .erp-nav [data-flux-sidebar-item]:active { transform: translateX(1px) scale(0.99); }
-
-    .erp-nav [data-current="true"] {
-        background: linear-gradient(135deg, rgba(14,147,132,0.88) 0%, rgba(16,185,129,0.62) 100%);
-        border-color: rgba(52,211,153,0.35);
-        color: #ffffff;
-        font-weight: 700;
-        box-shadow: 0 8px 20px rgba(16,185,129,0.28), inset 0 1px 0 rgba(255,255,255,0.18);
-        transform: translateX(2px);
-    }
-    .erp-nav [data-current="true"]::after {
-        height: 22px;
-        opacity: 1;
-        box-shadow: 0 0 10px rgba(52,211,153,0.65);
-    }
-    .erp-nav [data-current="true"]::before { opacity: 0; }
-
-    .erp-nav [data-flux-sidebar-item] svg {
-        color: #8ea8a3;
-        width: 19px;
-        height: 19px;
-        flex-shrink: 0;
-        transition: color 0.22s ease, transform 0.28s cubic-bezier(0.34,1.56,0.64,1);
-    }
-    .erp-nav [data-flux-sidebar-item]:hover svg {
-        color: #e6f2ef;
-        transform: scale(1.08);
-    }
-    .erp-nav [data-current="true"] svg {
-        color: #ffffff;
-        filter: drop-shadow(0 1px 4px rgba(0,0,0,0.2));
-    }
-    /* Hover lift del texto */
-    .erp-nav [data-flux-sidebar-item] [data-content] {
-        transition: transform 0.22s ease;
-    }
-    .erp-nav [data-flux-sidebar-item]:hover [data-content] {
-        transform: translateX(1px);
     }
 
     @keyframes erpNavIn {
@@ -2139,10 +2054,14 @@ body {
    invisible sobre el fondo oscuro.
    ========================================================================== */
 
-/* Modo oscuro: color sólido slate-800, sin degradado pesado. */
+/* Modo oscuro: vidrio más profundo sobre slate, sin degradado pesado. */
 .dark .erp-sidebar {
-    background: #1e293b;
-    box-shadow: 8px 0 24px rgba(2, 6, 23, 0.35);
+    background-color: rgba(15, 23, 42, 0.84);
+    background-image:
+        radial-gradient(70% 45% at 12% 0%, rgba(16, 185, 129, 0.16) 0%, transparent 62%),
+        radial-gradient(60% 40% at 100% 8%, rgba(56, 189, 248, 0.10) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(20, 30, 46, 0.92) 50%, rgba(11, 18, 32, 0.95) 100%);
+    box-shadow: 14px 0 40px -18px rgba(2, 6, 23, 0.75), inset -1px 0 0 rgba(255, 255, 255, 0.05);
 }
 
 .erp-sidebar [data-flux-sidebar-item] {
@@ -5547,16 +5466,93 @@ body:has(.inventario-page) {
 }
 
 /* ==========================================================================
-   Sidebar v2 — inspiración imagen referencia, conserva paleta #20444c.
-   - Buscador translúcido arriba
-   - Ítems con animación elástica al hover/press/active
-   - Barra inferior con 4 acciones (modo oscuro destacado)
+   Sidebar v3 — vidrio esmerilado sobre la paleta petróleo de FarmaERP.
+   - Fondo translúcido con desenfoque y halos en movimiento
+   - Ítems con icono en cápsula, más aire y animación elástica
+   - Barra inferior de acciones en vidrio
    ========================================================================== */
 
 .erp-sidebar-v2 {
-    /* mantén degradado existente pero con bordes más suaves */
-    border-radius: 0 1.25rem 1.25rem 0;
-    overflow: hidden;
+    border-radius: 0 1.4rem 1.4rem 0;
+    isolation: isolate;
+}
+
+/* Destello de vidrio que recorre el sidebar muy lentamente */
+.erp-sidebar-v2::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.055) 48%, transparent 58%);
+    transform: translateX(-130%);
+    animation: erpSidebarSheen 11s ease-in-out infinite 1.5s;
+}
+
+@keyframes erpSidebarSheen {
+    0%, 62% { transform: translateX(-130%); opacity: 0; }
+    72% { opacity: 1; }
+    92%, 100% { transform: translateX(130%); opacity: 0; }
+}
+
+/* Halos que respiran detrás del vidrio */
+.erp-orb {
+    will-change: transform, opacity;
+}
+.erp-orb--a { animation: erpOrbFloat 16s ease-in-out infinite; }
+.erp-orb--b { animation: erpOrbFloat 20s ease-in-out infinite reverse; }
+.erp-orb--c { animation: erpOrbFloat 24s ease-in-out infinite 2s; }
+
+@keyframes erpOrbFloat {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.75; }
+    50% { transform: translate3d(14px, 22px, 0) scale(1.12); opacity: 1; }
+}
+
+/* Cabecera con más aire */
+.erp-sidebar-header {
+    padding: 0.35rem 0.35rem 0.15rem;
+}
+
+/* El contenido queda por encima de los halos */
+.erp-sidebar-header,
+.erp-nav,
+.erp-sidebar-bottom {
+    position: relative;
+    z-index: 1;
+}
+
+.erp-brand {
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.erp-brand:hover {
+    transform: translateY(-1px);
+}
+
+.erp-sidebar .erp-brand > div:last-child {
+    font-weight: 800;
+    letter-spacing: 0.015em;
+    background: linear-gradient(115deg, #ffffff 0%, #d8fff5 55%, #9ff0dc 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+}
+
+/* Etiqueta de grupo (Operación / Administración) */
+.erp-nav-label {
+    margin: 0.85rem 0.65rem 0.3rem;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(160, 206, 197, 0.55);
+    animation: erpNavIn 0.5s ease both;
+}
+.erp-nav-label:first-child {
+    margin-top: 0.25rem;
+}
+.erp-sidebar-v2[data-flux-sidebar-collapsed-desktop] .erp-nav-label {
+    display: none;
 }
 
 .erp-sidebar-search-field input::placeholder {
@@ -5564,68 +5560,143 @@ body:has(.inventario-page) {
 }
 
 /* ---- Ítems animados ---- */
+.erp-nav-animated {
+    gap: 0.22rem;
+}
+
 .erp-nav-animated [data-flux-sidebar-item] {
     position: relative;
+    isolation: isolate;
     overflow: hidden;
-    border-radius: 0.85rem !important;
-    border-left-width: 0 !important;
-    margin: 2px 8px !important;
-    padding-left: 0.9rem !important;
+    border-radius: 0.95rem !important;
+    border: 1px solid rgba(255, 255, 255, 0.05) !important;
+    margin: 0 !important;
+    padding: 0.34rem 0.65rem !important;
+    gap: 0.62rem;
+    min-height: 2.95rem;
+    background: rgba(255, 255, 255, 0.035);
+    color: #ccdcd8;
     transition:
-        transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-        background 0.22s ease,
-        color 0.22s ease,
-        box-shadow 0.22s ease,
-        border-color 0.22s ease !important;
+        transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background 0.28s ease,
+        border-color 0.28s ease,
+        box-shadow 0.3s ease,
+        color 0.2s ease !important;
+    animation: erpNavInV3 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 55ms + 90ms);
     will-change: transform;
 }
 
+/* Cápsula del icono: le da volumen de vidrio a cada opción */
+.erp-nav-animated [data-flux-sidebar-item] > div:first-child {
+    display: grid;
+    place-items: center;
+    width: 2.05rem;
+    height: 2.05rem;
+    flex: none;
+    border-radius: 0.7rem;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.03));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 8px -4px rgba(0, 0, 0, 0.55);
+    transition:
+        transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+        background 0.3s ease,
+        border-color 0.3s ease,
+        box-shadow 0.3s ease;
+}
+
+.erp-nav-animated [data-flux-sidebar-item] > div:first-child svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    color: #a9d6cd;
+    transition: color 0.25s ease, transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Barra luminosa lateral (hover y activo) */
 .erp-nav-animated [data-flux-sidebar-item]::before {
     content: "";
     position: absolute;
-    left: 0;
     top: 50%;
+    left: 0.16rem;
+    right: auto;
+    bottom: auto;
     width: 3px;
     height: 0;
-    background: #34d399;
     border-radius: 9999px;
+    background: linear-gradient(180deg, #6ee7b7, #14b8a6);
     transform: translateY(-50%);
-    transition: height 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
     opacity: 0;
+    transition: height 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
 }
 
 .erp-nav-animated [data-flux-sidebar-item]:hover {
-    transform: translateX(4px) scale(1.01);
-    background: rgba(255, 255, 255, 0.09) !important;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    transform: translateX(5px);
+    background: rgba(255, 255, 255, 0.085);
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff;
+    box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .erp-nav-animated [data-flux-sidebar-item]:hover::before {
-    height: 55%;
-    opacity: 1;
+    height: 26%;
+    opacity: 0.85;
+}
+
+.erp-nav-animated [data-flux-sidebar-item]:hover > div:first-child {
+    transform: scale(1.07) rotate(-2deg);
+    background: linear-gradient(150deg, rgba(52, 211, 153, 0.30), rgba(20, 184, 166, 0.10));
+    border-color: rgba(45, 212, 191, 0.45);
+    box-shadow: 0 0 0 1px rgba(45, 212, 191, 0.12), 0 8px 18px -8px rgba(16, 185, 129, 0.75);
+}
+
+.erp-nav-animated [data-flux-sidebar-item]:hover > div:first-child svg {
+    color: #d1fae5;
+    transform: scale(1.05);
 }
 
 .erp-nav-animated [data-flux-sidebar-item]:active {
-    transform: translateX(2px) scale(0.97);
+    transform: translateX(3px) scale(0.985);
     transition-duration: 0.1s;
 }
 
 .erp-nav-animated [data-flux-sidebar-item][data-current] {
-    background: linear-gradient(135deg, rgba(14, 147, 132, 0.95) 0%, rgba(12, 117, 105, 0.9) 100%) !important;
+    background:
+        linear-gradient(135deg, rgba(20, 184, 166, 0.36) 0%, rgba(13, 148, 136, 0.20) 55%, rgba(15, 118, 110, 0.14) 100%) !important;
+    border-color: rgba(94, 234, 212, 0.42) !important;
     color: #ffffff !important;
-    box-shadow: 0 8px 20px rgba(14, 147, 132, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
-    transform: translateX(2px);
+    font-weight: 700;
+    box-shadow:
+        0 16px 34px -20px rgba(16, 185, 129, 0.95),
+        inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
+    transform: translateX(3px);
 }
 
 .erp-nav-animated [data-flux-sidebar-item][data-current]::before {
-    height: 70%;
+    height: 48%;
     opacity: 1;
-    background: #a7f3d0;
 }
 
-.erp-nav-animated [data-flux-sidebar-item][data-current] svg {
-    color: #ffffff !important;
-    filter: drop-shadow(0 1px 4px rgba(0,0,0,0.2));
+.erp-nav-animated [data-flux-sidebar-item][data-current] > div:first-child {
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.10));
+    border-color: rgba(255, 255, 255, 0.45);
+    box-shadow:
+        0 0 18px -4px rgba(45, 212, 191, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.38);
+}
+
+.erp-nav-animated [data-flux-sidebar-item][data-current] > div:first-child svg {
+    color: #ffffff;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.25));
+}
+
+.erp-nav-animated [data-flux-sidebar-item] [data-content] {
+    letter-spacing: 0.012em;
+    transition: transform 0.24s ease;
+}
+
+.erp-nav-animated [data-flux-sidebar-item]:hover [data-content] {
+    transform: translateX(1px);
 }
 
 /* Ripple sutil al hacer click */
@@ -5633,7 +5704,7 @@ body:has(.inventario-page) {
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), rgba(255,255,255,0.18) 0%, transparent 55%);
+    background: radial-gradient(120px 90px at var(--x, 50%) var(--y, 50%), rgba(52, 211, 153, 0.24) 0%, transparent 70%);
     opacity: 0;
     transition: opacity 0.35s ease;
     pointer-events: none;
@@ -5641,6 +5712,17 @@ body:has(.inventario-page) {
 
 .erp-nav-animated [data-flux-sidebar-item]:active::after {
     opacity: 1;
+}
+
+@keyframes erpNavInV3 {
+    from {
+        opacity: 0;
+        transform: translate3d(-8px, 6px, 0) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
 }
 
 /* Badge con pulso */
@@ -5654,75 +5736,86 @@ body:has(.inventario-page) {
     50% { transform: scale(1.06); }
 }
 
-/* ---- Zona inferior ---- */
+/* ---- Zona inferior: tarjetas de vidrio ---- */
 .erp-sidebar-bottom-card {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.035) 100%) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: 0 18px 36px -26px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
 }
 
 .erp-sidebar-actions {
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    background: linear-gradient(150deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: 0 18px 36px -26px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
 }
 
 .erp-sidebar-action {
+    position: relative;
     display: grid;
     place-items: center;
-    height: 2.4rem;
-    border-radius: 0.75rem;
-    border: 1px solid transparent;
+    height: 2.6rem;
+    border-radius: 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     background: rgba(255, 255, 255, 0.06);
     color: #cbd5e1;
     text-decoration: none;
     cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .erp-sidebar-action:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.13);
     color: #ffffff;
     transform: translateY(-2px) scale(1.04);
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
-    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.16);
 }
 
 .erp-sidebar-action:active {
-    transform: translateY(0) scale(0.96);
+    transform: translateY(0) scale(0.95);
     transition-duration: 0.1s;
 }
 
 .erp-sidebar-action--theme {
-    background: #0e9384;
+    background: linear-gradient(150deg, #19b8a5 0%, #0e9384 55%, #0b7b6f 100%);
     color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.18);
-    box-shadow: 0 6px 16px rgba(14, 147, 132, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 10px 24px -10px rgba(14, 147, 132, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .erp-sidebar-action--theme:hover {
-    background: #14a795;
+    background: linear-gradient(150deg, #1fc9b4 0%, #14a795 55%, #0e8a7d 100%);
     color: #ffffff;
-    box-shadow: 0 10px 22px rgba(14, 147, 132, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    box-shadow: 0 14px 28px -12px rgba(14, 147, 132, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 .erp-sidebar-action--logout:hover {
-    background: rgba(239, 68, 68, 0.14);
+    background: rgba(239, 68, 68, 0.16);
     color: #fecaca;
-    border-color: rgba(239, 68, 68, 0.32);
-    box-shadow: 0 6px 14px rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.34);
+    box-shadow: 0 10px 20px -12px rgba(239, 68, 68, 0.5);
 }
 
 .erp-sidebar-action--logout:active {
-    background: rgba(239, 68, 68, 0.22);
+    background: rgba(239, 68, 68, 0.24);
 }
 
 /* Cuando está en modo oscuro, el botón se aclara para indicar estado */
 .dark .erp-sidebar-action--theme {
-    background: #e6fffa;
+    background: linear-gradient(150deg, #f0fffc 0%, #ccfbf1 100%);
     color: #0b3b35;
-    border-color: #a7f3d0;
+    border-color: rgba(167, 243, 208, 0.7);
 }
 
 /* Colapsado: oculta buscador y ajusta acciones */
-.erp-sidebar-v2[data-collapsed] .erp-sidebar-search,
-.erp-sidebar-v2[data-collapsed] .erp-sidebar-bottom-card {
+.erp-sidebar-v2[data-flux-sidebar-collapsed-desktop] .erp-sidebar-search,
+.erp-sidebar-v2[data-flux-sidebar-collapsed-desktop] .erp-sidebar-bottom-card {
     opacity: 0;
     pointer-events: none;
     height: 0;
@@ -5731,14 +5824,40 @@ body:has(.inventario-page) {
     padding: 0;
 }
 
-.erp-sidebar-v2[data-collapsed] .erp-sidebar-actions {
+.erp-sidebar-v2[data-flux-sidebar-collapsed-desktop] .erp-sidebar-actions {
     grid-template-columns: 1fr;
     gap: 0.5rem;
 }
 
-.erp-sidebar-v2[data-collapsed] .erp-nav-animated [data-flux-sidebar-item] {
-    margin: 2px 4px !important;
+.erp-sidebar-v2[data-flux-sidebar-collapsed-desktop] .erp-nav-animated {
+    gap: 0.35rem;
+}
+
+.erp-sidebar-v2[data-flux-sidebar-collapsed-desktop] .erp-nav-animated [data-flux-sidebar-item] {
+    margin: 0 !important;
+    padding: 0.3rem 0 !important;
     justify-content: center;
+}
+
+.erp-sidebar-v2[data-flux-sidebar-collapsed-desktop] .erp-nav-animated [data-flux-sidebar-item]:hover,
+.erp-sidebar-v2[data-flux-sidebar-collapsed-desktop] .erp-nav-animated [data-flux-sidebar-item][data-current] {
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .erp-sidebar-v2::after,
+    .erp-orb,
+    .erp-nav-label {
+        animation: none !important;
+    }
+
+    .erp-nav-animated [data-flux-sidebar-item] {
+        animation: none !important;
+    }
+
+    .erp-nav-animated [data-flux-sidebar-item]:hover {
+        transform: none;
+    }
 }
 
 /* ==========================================================================

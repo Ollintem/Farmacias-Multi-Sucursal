@@ -4,72 +4,97 @@
         @include('partials.head')
     </head>
     <body class="min-h-screen bg-[#e9efec] text-[#22332f] dark:bg-slate-900 dark:text-slate-100" x-data="{ currentDate: '' }" x-init="updateDate(); setInterval(updateDate, 60000)">
-        <flux:sidebar id="app-sidebar" sticky collapsible class="erp-sidebar erp-sidebar-v2 relative border-e border-white/5 bg-[#20444c] text-[#c3d4cf] dark:border-[#334155] dark:bg-slate-800 dark:text-slate-300 overflow-hidden">
-            <div class="pointer-events-none absolute -top-24 -right-24 h-48 w-48 rounded-full bg-emerald-400/10 blur-[50px]"></div>
-            <div class="pointer-events-none absolute top-1/2 -left-20 h-64 w-64 rounded-full bg-cyan-400/5 blur-[60px]"></div>
-            <flux:sidebar.header class="!border-b-0 !pb-2">
+        <flux:sidebar id="app-sidebar" sticky collapsible class="erp-sidebar erp-sidebar-v2 relative text-[#c3d4cf] dark:text-slate-300">
+            {{-- Halos decorativos: dan profundidad al efecto de vidrio --}}
+            <div class="erp-sidebar-glow pointer-events-none absolute inset-0 overflow-hidden">
+                <div class="erp-orb erp-orb--a absolute -top-24 -right-24 h-56 w-56 rounded-full bg-emerald-400/25 blur-[60px]"></div>
+                <div class="erp-orb erp-orb--b absolute top-1/3 -left-24 h-64 w-64 rounded-full bg-cyan-400/15 blur-[70px]"></div>
+                <div class="erp-orb erp-orb--c absolute bottom-16 -right-10 h-40 w-40 rounded-full bg-teal-300/15 blur-[50px]"></div>
+            </div>
+
+            <flux:sidebar.header class="erp-sidebar-header !border-b-0">
                 <div class="flex w-full items-center gap-2">
-                    <flux:sidebar.brand name="FarmaERP" href="{{ route('dashboard') }}" wire:navigate class="flex-1">
-                        <x-slot name="logo" class="erp-logo flex aspect-square size-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#0e9384] to-[#0f766e] text-white shadow-lg shadow-black/20 ring-1 ring-white/10">
-                            <span class="text-[11px] font-black tracking-widest">Rx</span>
+                    <flux:sidebar.brand name="FarmaERP" href="{{ route('dashboard') }}" wire:navigate class="erp-brand flex-1">
+                        <x-slot name="logo" class="erp-logo flex aspect-square size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#12b3a1] via-[#0e9384] to-[#0b6f65] text-white shadow-lg shadow-emerald-950/40 ring-1 ring-white/20">
+                            <span class="text-[12px] font-black tracking-widest">Rx</span>
                         </x-slot>
                     </flux:sidebar.brand>
-                    <flux:sidebar.collapse class="text-[#c3d4cf] hover:text-white hover:bg-white/10 rounded-lg transition-colors" />
+                    <flux:sidebar.collapse class="erp-collapse rounded-xl text-[#c3d4cf] transition-colors hover:bg-white/10 hover:text-white" />
                 </div>
-                <p class="in-data-flux-sidebar-collapsed-desktop:hidden -mt-1 px-2 text-[10px] font-semibold tracking-[0.14em] text-[#7fb8ad]/80 uppercase">Panel farmacéutico • v2</p>
             </flux:sidebar.header>
 
-            <flux:sidebar.nav class="erp-nav erp-nav-animated px-2">
-                @php($usuarioActual = auth()->user())
-                @php($navIdx = 0)
-                @if($usuarioActual?->puedeVerModulo('Dashboard') ?? false)
-                <flux:sidebar.item icon="squares-2x2" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate data-erp-label="dashboard" style="--i: {{ $navIdx++ }}">
+            <flux:sidebar.nav class="erp-nav erp-nav-animated px-2.5">
+                @php
+                    $usuarioActual = auth()->user();
+                    $navIdx = 0;
+                    $puedeVerModulo = fn (string $modulo): bool => (bool) ($usuarioActual?->puedeVerModulo($modulo) ?? false);
+                    $grupoOperacion = $puedeVerModulo('Dashboard')
+                        || $puedeVerModulo('Punto de venta')
+                        || $puedeVerModulo('Inventario')
+                        || $puedeVerModulo('Entradas de almacén')
+                        || $puedeVerModulo('Proveedores')
+                        || $puedeVerModulo('Caja');
+                    $grupoAdministracion = $puedeVerModulo('Sucursales')
+                        || $puedeVerModulo('Usuarios y roles')
+                        || $puedeVerModulo('Reportes')
+                        || $puedeVerModulo('Alertas');
+                @endphp
+
+                @if($grupoOperacion)
+                    <p class="erp-nav-label">Operación</p>
+                @endif
+                @if($puedeVerModulo('Dashboard'))
+                <flux:sidebar.item icon="rectangle-group" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate data-erp-label="dashboard" style="--i: {{ $navIdx++ }}">
                     Dashboard
                 </flux:sidebar.item>
                 @endif
-                @if($usuarioActual?->puedeVerModulo('Punto de venta') ?? false)
-                <flux:sidebar.item icon="receipt-percent" :href="route('punto-venta.index')" :current="request()->routeIs('punto-venta.*')" wire:navigate data-erp-label="punto venta pos" style="--i: {{ $navIdx++ }}">
+                @if($puedeVerModulo('Punto de venta'))
+                <flux:sidebar.item icon="shopping-cart" :href="route('punto-venta.index')" :current="request()->routeIs('punto-venta.*')" wire:navigate data-erp-label="punto venta pos" style="--i: {{ $navIdx++ }}">
                     Punto de venta
                 </flux:sidebar.item>
                 @endif
-                @if($usuarioActual?->puedeVerModulo('Inventario') ?? false)
-                <flux:sidebar.item icon="archive-box" :href="route('inventario.productos')" :current="request()->routeIs('inventario.*')" wire:navigate data-erp-label="inventario stock productos lotes" style="--i: {{ $navIdx++ }}">
+                @if($puedeVerModulo('Inventario'))
+                <flux:sidebar.item icon="cube" :href="route('inventario.productos')" :current="request()->routeIs('inventario.*')" wire:navigate data-erp-label="inventario stock productos lotes" style="--i: {{ $navIdx++ }}">
                     Inventario
                 </flux:sidebar.item>
                 @endif
-                @if($usuarioActual?->puedeVerModulo('Entradas de almacén') ?? false)
+                @if($puedeVerModulo('Entradas de almacén'))
                 <flux:sidebar.item icon="inbox-arrow-down" :href="route('entradas-de-almacen.index')" :current="request()->routeIs('entradas-de-almacen.*')" wire:navigate data-erp-label="entradas almacen compras traspasos" style="--i: {{ $navIdx++ }}">
                     Entradas de almacén
                 </flux:sidebar.item>
                 @endif
-                @if($usuarioActual?->puedeVerModulo('Proveedores') ?? false)
+                @if($puedeVerModulo('Proveedores'))
                 <flux:sidebar.item icon="truck" :href="route('proveedores.index')" :current="request()->routeIs('proveedores.*')" wire:navigate data-erp-label="proveedores" style="--i: {{ $navIdx++ }}">
                     Proveedores
                 </flux:sidebar.item>
                 @endif
-                @if($usuarioActual?->puedeVerModulo('Sucursales') ?? false)
-                <flux:sidebar.item icon="map-pin" :href="route('sucursales.index')" :current="request()->routeIs('sucursales.*')" wire:navigate data-erp-label="sucursales" style="--i: {{ $navIdx++ }}">
-                    Sucursales
-                </flux:sidebar.item>
-                @endif
-                @if($usuarioActual?->puedeVerModulo('Usuarios y roles') ?? false)
-                <flux:sidebar.item icon="users" :href="route('usuarios.index')" :current="request()->routeIs('usuarios.*')" wire:navigate data-erp-label="usuarios roles permisos" style="--i: {{ $navIdx++ }}">
-                    Usuarios y roles
-                </flux:sidebar.item>
-                @endif
-                @if($usuarioActual?->puedeVerModulo('Caja') ?? false)
-                <flux:sidebar.item icon="banknotes" :href="route('caja.index')" :current="request()->routeIs('caja.*')" wire:navigate data-erp-label="caja cortes" style="--i: {{ $navIdx++ }}">
+                @if($puedeVerModulo('Caja'))
+                <flux:sidebar.item icon="wallet" :href="route('caja.index')" :current="request()->routeIs('caja.*')" wire:navigate data-erp-label="caja cortes" style="--i: {{ $navIdx++ }}">
                     Caja
                 </flux:sidebar.item>
                 @endif
-                @if($usuarioActual?->puedeVerModulo('Reportes') ?? false)
-                <flux:sidebar.item icon="list-bullet" :href="route('reportes.index')" :current="request()->routeIs('reportes.*')" wire:navigate data-erp-label="reportes" style="--i: {{ $navIdx++ }}">
+
+                @if($grupoAdministracion)
+                    <p class="erp-nav-label">Administración</p>
+                @endif
+                @if($puedeVerModulo('Sucursales'))
+                <flux:sidebar.item icon="building-storefront" :href="route('sucursales.index')" :current="request()->routeIs('sucursales.*')" wire:navigate data-erp-label="sucursales" style="--i: {{ $navIdx++ }}">
+                    Sucursales
+                </flux:sidebar.item>
+                @endif
+                @if($puedeVerModulo('Usuarios y roles'))
+                <flux:sidebar.item icon="user-group" :href="route('usuarios.index')" :current="request()->routeIs('usuarios.*')" wire:navigate data-erp-label="usuarios roles permisos" style="--i: {{ $navIdx++ }}">
+                    Usuarios y roles
+                </flux:sidebar.item>
+                @endif
+                @if($puedeVerModulo('Reportes'))
+                <flux:sidebar.item icon="chart-bar-square" :href="route('reportes.index')" :current="request()->routeIs('reportes.*')" wire:navigate data-erp-label="reportes" style="--i: {{ $navIdx++ }}">
                     Reportes
                 </flux:sidebar.item>
                 @endif
-                @if($usuarioActual?->puedeVerModulo('Alertas') ?? false)
+                @if($puedeVerModulo('Alertas'))
                 @php($alertasTotal = \App\Support\AlertasFeed::noLeidasCount((int) (session('active_sucursal_id', $usuarioActual?->id_sucursal ?? 0) ?: 0), $usuarioActual?->id))
-                <flux:sidebar.item icon="bell" :href="route('alertas.index')" :current="request()->routeIs('alertas.*')" :badge="$alertasTotal > 0 ? $alertasTotal : null" wire:navigate data-erp-label="notificaciones alertas" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="bell-alert" :href="route('alertas.index')" :current="request()->routeIs('alertas.*')" :badge="$alertasTotal > 0 ? $alertasTotal : null" wire:navigate data-erp-label="notificaciones alertas" style="--i: {{ $navIdx++ }}">
                     Notificaciones
                 </flux:sidebar.item>
                 @endif
@@ -78,8 +103,8 @@
             <flux:spacer />
 
             {{-- Zona inferior: sucursal + usuario + barra de acciones (como la imagen) --}}
-            <div class="erp-sidebar-bottom flex flex-col gap-2 px-2.5 pb-3 pt-2">
-                <div class="erp-sidebar-bottom-card rounded-2xl border border-white/10 bg-[#16313a]/60 p-1.5 backdrop-blur">
+            <div class="erp-sidebar-bottom flex flex-col gap-2.5 px-2.5 pb-3 pt-2">
+                <div class="erp-sidebar-bottom-card rounded-2xl border border-white/10 p-2 backdrop-blur">
                     {{-- Selector de Sucursal --}}
                     <flux:dropdown position="top" align="start" class="erp-user-menu w-full">
                         <flux:sidebar.profile
@@ -112,7 +137,7 @@
                 </div>
 
                 {{-- Barra de acciones inferior: modo oscuro + ajustes + cerrar sesión --}}
-                <div class="erp-sidebar-actions grid grid-cols-3 gap-1.5 rounded-2xl border border-white/[0.08] bg-[#0f2a32]/80 p-1.5 backdrop-blur">
+                <div class="erp-sidebar-actions grid grid-cols-3 gap-2 rounded-2xl border border-white/[0.08] p-2 backdrop-blur">
                     {{-- 1. Modo oscuro / claro (botón principal activo) --}}
                     <button type="button" data-farma-theme-toggle class="erp-sidebar-action erp-sidebar-action--theme" title="Cambiar modo oscuro" aria-label="Cambiar modo oscuro">
                         <svg data-farma-theme-icon-sun class="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.36 6.36l-1.41-1.41M7.05 7.05L5.64 5.64m12.72 0l-1.41 1.41M7.05 16.95l-1.41 1.41M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
