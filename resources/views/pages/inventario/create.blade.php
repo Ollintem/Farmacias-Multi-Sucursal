@@ -8,13 +8,7 @@
     <div class="module-page noti-page">
         <div class="module-page-inner noti-full noti-formal">
             {{-- Acciones --}}
-            <header class="mb-6" aria-label="Acciones de producto">
-                <div>
-                    <div class="flex flex-wrap gap-2">
-                        <a href="{{ $valorVolver }}" class="theme-button theme-button-secondary">← Volver</a>
-                    </div>
-                </div>
-            </header>
+            
 
             @if(session('error'))
                 <div
@@ -50,7 +44,7 @@
                         'id_presentacion' => $presentacionCaja?->id ?? '',
                         'unidades' => '',
                         'precio' => '',
-                        'stock_minimo' => 0,
+                        'stock_minimo' => '',
                         'es_principal' => 1,
                         'error' => '',
                     ]];
@@ -59,7 +53,7 @@
                 $filasOld = old('presentaciones');
                 $filasIniciales = is_array($filasOld) && $filasOld !== [] ? $filasOld : $filasBase;
                 $filasIniciales = collect($filasIniciales)
-                    ->map(fn ($fila) => array_merge(['id_presentacion' => '', 'unidades' => '', 'precio' => '', 'stock_minimo' => 0, 'es_principal' => 0, 'error' => ''], is_array($fila) ? $fila : []))
+                    ->map(fn ($fila) => array_merge(['id_presentacion' => '', 'unidades' => '', 'precio' => '', 'stock_minimo' => '', 'es_principal' => 0, 'error' => ''], is_array($fila) ? $fila : []))
                     ->values()
                     ->all();
 
@@ -257,31 +251,83 @@
                     </div>
 
                     <div class="border-t border-slate-200 p-5 dark:border-slate-700">
-                        <div class="flex items-center justify-between">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
                             <div>
-                                <h2 class="text-lg font-bold text-slate-800 dark:text-white">Presentaciones</h2>
-                                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Define las presentaciones del producto con sus unidades y precio.</p>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 class="text-lg font-bold text-slate-800 dark:text-white">Presentaciones</h2>
+                                </div>
+                                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Elige cómo se venderá el producto y ajusta sus unidades y precio.</p>
                             </div>
-                            <div class="flex flex-wrap items-center gap-3">
-                                <button
-                                    type="button"
-                                    x-on:click="confirmarQuitarPresentaciones = true"
-                                    x-bind:disabled="!presentacionUnidadId"
-                                    x-bind:aria-disabled="!presentacionUnidadId"
-                                    class="theme-button theme-button-secondary"
-                                >
-                                    Quitar presentaciones
-                                </button>
-                                <button
-                                    type="button"
-                                    x-on:click="agregarFila()"
-                                    class="theme-button theme-button-secondary"
-                                >
-                                    + Agregar presentación
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                x-show="!presentacionesQuitadas"
+                                x-cloak
+                                x-on:click="agregarFila()"
+                                class="theme-button theme-button-secondary"
+                            >
+                                + Agregar presentación
+                            </button>
                         </div>
 
+                        {{-- Selector visual de modo: conserva las acciones originales --}}
+                        <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                            <button
+                                type="button"
+                                x-on:click="agregarFila()"
+                                x-bind:disabled="!presentacionesQuitadas"
+                                x-bind:aria-pressed="!presentacionesQuitadas"
+                                class="flex items-start gap-3 rounded-xl border-[1.5px] p-4 text-left transition"
+                                x-bind:class="presentacionesQuitadas
+                                    ? 'cursor-pointer border-slate-300 bg-white hover:border-[#0e9384] hover:bg-emerald-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-emerald-500 dark:hover:bg-emerald-500/10'
+                                    : 'cursor-default border-[#0e9384] bg-emerald-50 ring-2 ring-emerald-500/30 dark:border-emerald-400 dark:bg-emerald-500/10 dark:ring-emerald-400/30'"
+                            >
+                                <span
+                                    class="grid h-9 w-9 shrink-0 place-items-center rounded-lg transition-colors"
+                                    x-bind:class="presentacionesQuitadas ? 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300' : 'bg-[#0e9384] text-white dark:bg-emerald-500 dark:text-[#052e2b]'"
+                                >
+                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                                </span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="flex items-center gap-2">
+                                        <span
+                                            class="text-sm font-bold transition-colors"
+                                            x-bind:class="presentacionesQuitadas ? 'text-slate-700 dark:text-slate-200' : 'text-[#0b6e68] dark:text-emerald-300'"
+                                        >Por presentación</span>
+                                        <svg x-show="!presentacionesQuitadas" x-cloak class="h-4 w-4 shrink-0 text-[#0e9384] dark:text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                    </span>
+                                    <span class="mt-1 block text-xs leading-relaxed text-slate-500 dark:text-slate-400">Se vende en cajas u otras presentaciones</span>
+                                </span>
+                            </button>
+
+                            <button
+                                type="button"
+                                x-on:click="confirmarQuitarPresentaciones = true"
+                                x-bind:disabled="presentacionesQuitadas || !presentacionUnidadId"
+                                x-bind:aria-disabled="presentacionesQuitadas || !presentacionUnidadId"
+                                x-bind:aria-pressed="presentacionesQuitadas"
+                                class="flex items-start gap-3 rounded-xl border-[1.5px] p-4 text-left transition"
+                                x-bind:class="presentacionesQuitadas
+                                    ? 'cursor-default border-amber-500 bg-amber-50 ring-2 ring-amber-500/30 dark:border-amber-400 dark:bg-amber-500/10 dark:ring-amber-400/30'
+                                    : 'cursor-pointer border-slate-300 bg-white hover:border-amber-500 hover:bg-amber-50 dark:border-slate-600 dark:bg-slate-800 dark:hover:border-amber-400 dark:hover:bg-amber-500/10'"
+                            >
+                                <span
+                                    class="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-base font-black transition-colors"
+                                    x-bind:class="presentacionesQuitadas ? 'bg-amber-500 text-white dark:bg-amber-400 dark:text-amber-950' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300'"
+                                >1</span>
+                                <span class="min-w-0 flex-1">
+                                    <span class="flex items-center gap-2">
+                                        <span
+                                            class="text-sm font-bold transition-colors"
+                                            x-bind:class="presentacionesQuitadas ? 'text-amber-700 dark:text-amber-300' : 'text-slate-700 dark:text-slate-200'"
+                                        >Solo por unidad</span>
+                                        <svg x-show="presentacionesQuitadas" x-cloak class="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                    </span>
+                                    <span class="mt-1 block text-xs leading-relaxed text-slate-500 dark:text-slate-400">Se vende pieza por pieza, sin cajas ni presentaciones.</span>
+                                </span>
+                            </button>
+                        </div>
+
+                        <template x-if="!presentacionesQuitadas">
                         <div class="mt-4 flex flex-col gap-4">
                             <template x-for="(fila, indice) in filas" :key="indice">
                                 <div
@@ -292,7 +338,13 @@
                                 >
                                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                                         <div>
-                                            <label class="mb-2 block text-sm font-medium">Presentación</label>
+                                            <label class="mb-2 flex flex-wrap items-center gap-2 text-sm font-medium">
+                                                <span x-show="principalIndex !== indice" x-cloak>Presentación</span>
+                                                <span x-show="principalIndex === indice" x-cloak class="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-500/10 dark:text-emerald-300">
+                                                    <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                                    Presentación principal
+                                                </span>
+                                            </label>
 
                                             <input
                                                 type="hidden"
@@ -419,25 +471,70 @@
                                                 <span class="mt-1 block text-xs text-slate-400">Cantidad mínima de la presentación principal.</span>
                                             </div>
                                         </template>
-                                    </div>
 
-                                    <div class="mt-3 flex justify-end">
-                                        <button
-                                            type="button"
-                                            x-show="filas.length > 1 && !esFilaPrincipal(indice)"
-                                            x-on:click="quitarFila(indice)"
-                                            class="text-xs font-medium text-red-500 transition hover:text-red-600"
-                                        >
-                                            Eliminar presentación
-                                        </button>
+                                        {{-- Las filas secundarias usan este cuarto espacio para no dejar huecos --}}
+                                        <div class="flex items-end justify-end pb-1" x-show="filas.length > 1 && !esFilaPrincipal(indice)" x-cloak>
+                                            <button
+                                                type="button"
+                                                x-on:click="quitarFila(indice)"
+                                                class="text-xs font-medium text-red-500 transition hover:text-red-600"
+                                            >
+                                                Eliminar presentación
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             </template>
                         </div>
+                        </template>
 
-                        <div class="mt-4 rounded-xl border border-sky-500/25 bg-sky-500/10 px-4 py-3 text-sm text-sky-700 dark:text-sky-300">
-                            La venta y distribución del producto se realizará según la presentación seleccionada.
-                        </div>
+                        {{-- Modo solo unidad: tarjeta propia en lugar de una fila con el selector bloqueado --}}
+                        <template x-if="presentacionesQuitadas">
+                            <div class="mt-4 rounded-xl border border-amber-500/40 bg-amber-50/70 p-4 dark:border-amber-400/30 dark:bg-amber-500/10">
+                                <div class="flex items-center gap-3">
+                                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0e9384] text-white dark:bg-emerald-500 dark:text-[#052e2b]">
+                                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2l9 5-9 5-9-5 9-5zM3 7v10l9 5 9-5V7M12 12v10"/></svg>
+                                    </span>
+                                    <div>
+                                        <p class="text-sm font-bold text-slate-800 dark:text-white">Unidad</p>
+                                        <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Precio y stock mínimo</p>
+                                    </div>
+                                </div>
+
+                                <input type="hidden" :name="'presentaciones[0][es_principal]'" value="1">
+                                <input type="hidden" :name="'presentaciones[0][id_presentacion]'" :value="filas[0] ? filas[0].id_presentacion : ''">
+                                <input type="hidden" :name="'presentaciones[0][unidades]'" :value="filas[0] ? filas[0].unidades : 1">
+
+                                <div class="mt-4 grid gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <label class="mb-2 block text-sm font-medium">Precio por unidad <span class="text-red-500">*</span></label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            :name="'presentaciones[0][precio]'"
+                                            x-model="filas[0].precio"
+                                            class="theme-input"
+                                            placeholder="0.00"
+                                            required
+                                        >
+                                    </div>
+                                    <div>
+                                        <label class="mb-2 block text-sm font-medium">Stock mínimo</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            :name="'presentaciones[0][stock_minimo]'"
+                                            x-model="filas[0].stock_minimo"
+                                            class="theme-input"
+                                            placeholder="0"
+                                        >
+                                        <span class="mt-1 block text-xs text-slate-400">Cantidad mínima de la presentación principal.</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
                     </div>
 
                     <div class="border-t border-slate-200 p-5 dark:border-slate-700">
@@ -480,19 +577,19 @@
                         x-on:click.stop
                     >
                         <div class="mb-5 flex items-center justify-between">
-                            <h2 class="text-lg font-bold">Quitar presentaciones</h2>
+                            <h2 class="text-lg font-bold">Vender solo por unidad</h2>
                             <button type="button" x-on:click="confirmarQuitarPresentaciones = false" class="opacity-50 transition hover:opacity-100">
                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                             </button>
                         </div>
 
                         <p class="text-sm text-slate-600 dark:text-slate-300">
-                            Al quitar las presentaciones, la venta y distribución de este producto será por unidades. La presentación principal quedará como «Unidad».
+                            La venta y distribución de este producto será unicamente por unidades. Se mostrará como unidades sueltas al vender.
                         </p>
 
                         <div class="mt-6 flex justify-end gap-3">
                             <button type="button" x-on:click="confirmarQuitarPresentaciones = false" class="theme-button theme-button-secondary">Cancelar</button>
-                            <button type="button" x-on:click="quitarTodasPresentaciones()" class="theme-button theme-button-primary">Sí, quitar</button>
+                            <button type="button" x-on:click="quitarTodasPresentaciones()" class="theme-button theme-button-primary">Sí, vender por unidad</button>
                         </div>
                     </div>
                 </div>
@@ -517,14 +614,14 @@
                         x-on:click.stop
                     >
                         <div class="mb-5 flex items-center justify-between">
-                            <h2 class="text-lg font-bold">Advertencia</h2>
+                            <h2 class="text-lg font-bold">Volver a vender por presentación</h2>
                             <button type="button" x-on:click="confirmarAgregarPresentacion = false" class="opacity-50 transition hover:opacity-100">
                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                             </button>
                         </div>
 
                         <p class="text-sm text-slate-600 dark:text-slate-300">
-                            Al agregar un presentación la unidad se dejará de distribuir por unidades individuales. Lo hará por cajas y otras presentaciones derivadas
+                            Al volver a vender por presentación, la unidad dejará de distribuirse por unidades individuales: se venderá en cajas y otras presentaciones derivadas.
                         </p>
 
                         <div class="mt-6 flex justify-end gap-3">
@@ -621,12 +718,12 @@
                         return;
                     }
 
-                    this.filas.push({ id_presentacion: '', unidades: '', precio: '', stock_minimo: 0, es_principal: 0, error: '' });
+                    this.filas.push({ id_presentacion: '', unidades: '', precio: '', stock_minimo: '', es_principal: 0, error: '' });
                 },
 
                 continuarAgregarPresentacion() {
                     const precioUnidad = this.filas[0] ? this.filas[0].precio : '';
-                    const stockMinimoUnidad = this.filas[0] ? this.filas[0].stock_minimo : 0;
+                    const stockMinimoUnidad = this.filas[0] ? this.filas[0].stock_minimo : '';
 
                     this.confirmarAgregarPresentacion = false;
                     this.presentacionesQuitadas = false;
@@ -640,7 +737,7 @@
                     }];
                     this.principalIndex = 0;
                     this.dropdownAbierto = null;
-                    this.filas.push({ id_presentacion: '', unidades: '', precio: '', stock_minimo: 0, es_principal: 0, error: '' });
+                    this.filas.push({ id_presentacion: '', unidades: '', precio: '', stock_minimo: '', es_principal: 0, error: '' });
                 },
 
                 quitarFila(indice) {
@@ -689,7 +786,7 @@
                         id_presentacion: this.presentacionUnidadId ? String(this.presentacionUnidadId) : '',
                         unidades: 1,
                         precio: filaUnidad ? filaUnidad.precio : (this.filas[0] ? this.filas[0].precio : ''),
-                        stock_minimo: filaUnidad ? filaUnidad.stock_minimo : (this.filas[0] ? this.filas[0].stock_minimo : 0),
+                        stock_minimo: filaUnidad ? filaUnidad.stock_minimo : (this.filas[0] ? this.filas[0].stock_minimo : ''),
                         es_principal: 1,
                         error: '',
                     }];
@@ -907,5 +1004,13 @@
                 },
             };
         }
+
+        // La rueda del ratón no debe modificar los campos numéricos; al quitarles
+        // el foco, la página puede seguir desplazándose normalmente.
+        document.addEventListener('wheel', (evento) => {
+            if (evento.target instanceof HTMLInputElement && evento.target.type === 'number') {
+                evento.target.blur();
+            }
+        });
     </script>
 </x-layouts::app>

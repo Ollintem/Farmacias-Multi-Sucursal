@@ -47,6 +47,19 @@
 
             <div x-show="abierto" x-transition x-cloak id="noti-listado-cuerpo" class="noti-desplegable w-full max-w-full overflow-hidden">
             <div class="noti-scroll max-h-[60vh] min-h-0 w-full max-w-full overflow-x-hidden overflow-y-auto overscroll-contain box-border">
+                <div wire:loading.delay wire:target="abrirDetalle" aria-hidden="true">
+                    @for($i = 0; $i < 4; $i++)
+                        <div class="flex items-stretch gap-3 border-b border-slate-100 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-900 sm:px-5">
+                            <x-skeleton class="h-11 w-11 rounded-2xl" />
+                            <div class="min-w-0 flex-1 space-y-2">
+                                <x-skeleton class="h-4 w-1/3 rounded-full" />
+                                <x-skeleton class="h-4 w-4/5" />
+                                <x-skeleton class="h-3 w-2/3" />
+                            </div>
+                        </div>
+                    @endfor
+                </div>
+                <div wire:loading.remove wire:target="abrirDetalle">
                 @forelse($notificaciones as $aviso)
                     @php
                         $grupo = $aviso['grupo'] ?? $aviso['tipo'] ?? 'general';
@@ -142,6 +155,7 @@
                         <button type="button" wire:click="setFiltro('todas')" wire:click="$set('busqueda','')" class="theme-button theme-button-secondary mt-4">Ver todas</button>
                     </div>
                 @endforelse
+                </div>
             </div>
             </div>
         </section>
@@ -152,9 +166,26 @@
                 <button type="button" wire:click="cerrarDetalle" class="absolute inset-0 bg-slate-900/55 backdrop-blur-sm" aria-label="Cerrar detalle"></button>
                 <div class="relative flex max-h-[86vh] w-full max-w-xl flex-col overflow-hidden rounded-[1.5rem] border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
                     @if(empty($detalle))
-                        <div class="p-8 text-center">
-                            <p class="text-sm font-semibold text-slate-600 dark:text-slate-300">Cargando detalle…</p>
-                            <button type="button" wire:click="cerrarDetalle" class="theme-button theme-button-secondary mt-4">Cerrar</button>
+                        <div class="p-6">
+                            <div class="flex items-center gap-3 border-b border-slate-100 pb-4 dark:border-slate-800" aria-hidden="true">
+                                <x-skeleton class="h-11 w-11 rounded-2xl" />
+                                <div class="min-w-0 flex-1 space-y-2">
+                                    <x-skeleton class="h-3 w-1/4 rounded-full" />
+                                    <x-skeleton class="h-5 w-3/5" />
+                                </div>
+                            </div>
+                            <div class="mt-5 space-y-3" aria-hidden="true">
+                                <x-skeleton class="h-4 w-full" />
+                                <x-skeleton class="h-4 w-5/6" />
+                                <x-skeleton class="h-20 w-full rounded-xl" />
+                                <div class="grid grid-cols-3 gap-2">
+                                    <x-skeleton class="h-14 rounded-xl" />
+                                    <x-skeleton class="h-14 rounded-xl" />
+                                    <x-skeleton class="h-14 rounded-xl" />
+                                </div>
+                            </div>
+                            <p class="sr-only">Cargando detalle…</p>
+                            <button type="button" wire:click="cerrarDetalle" class="theme-button theme-button-secondary mt-5">Cerrar</button>
                         </div>
                     @else
                         @php

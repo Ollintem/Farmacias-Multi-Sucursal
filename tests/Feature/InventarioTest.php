@@ -42,8 +42,11 @@ test('el formulario de creacion carga con categorias y presentaciones', function
         ->assertSee('nombre_producto')
         ->assertSee('Analgésicos')
         ->assertSee('Agregar presentación')
-        ->assertSee('La venta y distribución del producto se realizará según la presentación seleccionada.')
-        ->assertSee('Al agregar un presentación la unidad se dejará de distribuir por unidades individuales. Lo hará por cajas y otras presentaciones derivadas')
+        ->assertDontSee('La venta del producto se realizará según las presentaciones seleccionadas.')
+        ->assertSee('Al volver a vender por presentación, la unidad dejará de distribuirse por unidades individuales: se venderá en cajas y otras presentaciones derivadas.')
+
+        ->assertSee('Presentación principal')
+        ->assertSee('Se vende pieza por pieza, sin cajas ni presentaciones.')
         ->assertSee('catalogoPresentaciones')
         ->assertDontSee('Stock inicial');
 });

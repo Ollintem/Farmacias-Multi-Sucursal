@@ -2232,6 +2232,26 @@ body {
 @media (prefers-reduced-motion: reduce) {
     .pos-card-animate { animation: none; }
 }
+
+/* Skeleton screens: bloques grises con brillo (shimmer) mientras cargan datos */
+@keyframes farma-skeleton-shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+}
+.skeleton-block {
+    background: linear-gradient(
+        90deg,
+        var(--farma-surface-2) 25%,
+        color-mix(in srgb, var(--farma-surface) 82%, var(--farma-border)) 50%,
+        var(--farma-surface-2) 75%
+    );
+    background-size: 200% 100%;
+    animation: farma-skeleton-shimmer 1.6s linear infinite;
+    border-radius: 0.5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+    .skeleton-block { animation: none; }
+}
 .pos-cart-item {
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
