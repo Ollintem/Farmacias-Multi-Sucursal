@@ -38,7 +38,10 @@
                                     <span class="entradas-ruta-meta">Solicitado por {{ $solicitud['solicitado_por'] }}</span>
                                 </td>
                                 <td class="entradas-fecha">{{ $solicitud['fecha'] }}</td>
-                                <td><span class="status-badge {{ $solicitud['estado_class'] }}">{{ $solicitud['estado'] }}</span></td>
+                                <td>
+                                    @php($estadoVariante = ['vigente' => 'success', 'warning' => 'warning', 'danger' => 'info', 'expired' => 'danger'][$solicitud['estado_class']] ?? 'neutral')
+                                    <x-ui.status-pill :variant="$estadoVariante" :label="$solicitud['estado']" />
+                                </td>
                                 <td class="text-right">
                                     @if(($solicitud['estado_raw'] ?? '') === 'enviado')
                                         <div class="flex items-center justify-end gap-2">

@@ -224,8 +224,8 @@ test('marca bajo o disponible segun la existencia y omite los productos sin inve
     expect($contenido)
         ->not->toContain('Omeprazol Stock')
         ->not->toContain('Sin registro')
-        ->toContain('inventory-status-low')
-        ->toContain('inventory-status-available')
+        ->toMatch('/>\s*Bajo\s*</')
+        ->toMatch('/>\s*Disponible\s*</')
         ->toMatch('/Productos<\/p>\s*<p[^>]*>2<\/p>/')
         ->toMatch('/Stock crítico<\/p>\s*<p[^>]*>1<\/p>/');
 });

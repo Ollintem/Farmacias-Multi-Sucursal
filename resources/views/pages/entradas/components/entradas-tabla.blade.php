@@ -50,15 +50,9 @@
                             </td>
                             <td class="px-5 py-4">
                                 @if($tipoEntrada === 'traspaso' || $tipoEntrada === 'traspasos')
-                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-2.5 py-1 text-xs font-bold text-amber-700 ring-1 ring-amber-500/20 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                                        Traspaso
-                                    </span>
+                                    <x-ui.status-pill variant="warning" label="Traspaso" />
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                                        Compra
-                                    </span>
+                                    <x-ui.status-pill variant="success" label="Compra" />
                                 @endif
                             </td>
                             <td class="px-5 py-4">
@@ -94,21 +88,11 @@
                             </td>
                             <td class="px-5 py-4">
                                 @if($esCancelado)
-                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-2.5 py-1 text-xs font-bold text-red-700 ring-1 ring-red-500/20 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/25">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-red-500"></span>
-                                        {{ $estadoTexto }}
-                                    </span>
+                                    <x-ui.status-pill variant="danger" :label="$estadoTexto" />
                                 @elseif($esPendiente)
-                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/12 px-2.5 py-1 text-xs font-bold text-amber-700 ring-1 ring-amber-500/20 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/25">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
-                                        {{ $estadoTexto }}
-                                    </span>
+                                    <x-ui.status-pill variant="warning" :label="$estadoTexto" />
                                 @else
-                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-500/20 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/25">
-                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                                        <svg class="h-3 w-3 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                        {{ $estadoTexto }}
-                                    </span>
+                                    <x-ui.status-pill variant="success" :label="$estadoTexto" />
                                 @endif
                             </td>
                         </tr>

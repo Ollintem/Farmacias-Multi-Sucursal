@@ -392,15 +392,12 @@
                                         @endif
                                         <p class="mt-1 text-sm font-bold text-[#0c9f9c]">${{ number_format($item['precio'], 2) }}</p>
                                     </div>
-                                    <button
+                                    <x-ui.action-icon
+                                        type="delete"
+                                        size="xs"
                                         wire:click="eliminarDelCarrito({{ $index }})"
-                                        class="theme-button theme-button-ghost !h-7 !w-7 !min-h-0 !p-0 !rounded-md shrink-0"
                                         title="Eliminar"
-                                    >
-                                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                                        </svg>
-                                    </button>
+                                    />
                                 </div>
 
                                 <div class="mt-2 flex items-center justify-between">
