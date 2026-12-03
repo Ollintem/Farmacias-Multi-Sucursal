@@ -3,177 +3,912 @@
 <head>
     @include('partials.head', ['title' => __('Iniciar sesión')])
     <style>
-        /* Parallax sutil del panel lateral: 3 profundidades, opacidades bajas,
-           sin saturar. La animación idle va en el hijo interno para no pelear
-           con el translate que aplica el JS en la capa externa. */
+        /* ==========================================================================
+           Login FarmaERP · split screen con panel petróleo, tarjeta de cristal y
+           acentos esmeralda. Todo el estilo vive aquí porque la pantalla es
+           autónoma (no usa layout) y así no contamina el CSS global.
+           ========================================================================== */
+
+        :root {
+            --lg-bg: #e9efec;
+            --lg-bg-soft: #dfe9e4;
+            --lg-card: rgba(255, 255, 255, 0.86);
+            --lg-card-border: rgba(15, 118, 110, 0.14);
+            --lg-title: #102b26;
+            --lg-muted: #5c716b;
+            --lg-label: #314a44;
+            --lg-input-bg: #ffffff;
+            --lg-input-border: #d3e2dc;
+            --lg-input-text: #122520;
+            --lg-icon: #7b918b;
+            --lg-ring: rgba(14, 147, 132, 0.18);
+            --lg-card-shadow: 0 40px 90px -35px rgba(11, 59, 53, 0.45);
+            --lg-chip-bg: rgba(16, 185, 129, 0.10);
+            --lg-chip-border: rgba(16, 185, 129, 0.26);
+            --lg-chip-text: #0a7a68;
+        }
+
+        html.dark {
+            --lg-bg: #0a141a;
+            --lg-bg-soft: #0d1a21;
+            --lg-card: rgba(15, 29, 36, 0.82);
+            --lg-card-border: rgba(94, 234, 212, 0.16);
+            --lg-title: #f1fbf8;
+            --lg-muted: #94aaa4;
+            --lg-label: #c6d8d3;
+            --lg-input-bg: rgba(9, 21, 27, 0.72);
+            --lg-input-border: rgba(148, 163, 184, 0.28);
+            --lg-input-text: #eefaf7;
+            --lg-icon: #7f9a95;
+            --lg-ring: rgba(16, 185, 129, 0.22);
+            --lg-card-shadow: 0 50px 100px -40px rgba(0, 0, 0, 0.85);
+            --lg-chip-bg: rgba(16, 185, 129, 0.14);
+            --lg-chip-border: rgba(52, 211, 153, 0.32);
+            --lg-chip-text: #6ee7b7;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body { min-height: 100%; }
+
+        .login-body {
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100svh;
+            background: var(--lg-bg);
+            color: var(--lg-title);
+            font-family: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .login-shell {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            min-height: 100vh;
+            min-height: 100svh;
+        }
+
+        /* ---------------------------------------------------------------- Aside */
         .login-aside {
             position: relative;
-            isolation: isolate;
+            display: none;
             overflow: hidden;
-            background: linear-gradient(180deg, #234e56 0%, #20444c 45%, #1b3a42 100%);
+            isolation: isolate;
+            color: #ffffff;
+            background:
+                radial-gradient(120% 90% at 0% 0%, #1d6d68 0%, transparent 55%),
+                radial-gradient(110% 85% at 100% 100%, #0d4b50 0%, transparent 62%),
+                linear-gradient(155deg, #0d3b3f 0%, #0a2c32 52%, #07232a 100%);
         }
+
+        .login-aside::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+            mix-blend-mode: soft-light;
+        }
+
         .login-fondo { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
         .login-capa { position: absolute; will-change: transform; }
+
         .login-reticula {
-            inset: -2.5rem;
+            inset: -2rem;
             background-image:
-                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-            background-size: 44px 44px;
-            -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 28%, black 25%, transparent 75%);
-            mask-image: radial-gradient(ellipse 90% 80% at 50% 28%, black 25%, transparent 75%);
-            opacity: 0.55;
+                linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+            background-size: 46px 46px;
+            -webkit-mask-image: radial-gradient(ellipse 85% 75% at 45% 30%, #000 20%, transparent 76%);
+            mask-image: radial-gradient(ellipse 85% 75% at 45% 30%, #000 20%, transparent 76%);
+            opacity: 0.7;
         }
-        .login-resplandor-a { left: -11rem; top: -11rem; width: 34rem; height: 34rem; }
-        .login-resplandor-a > div {
-            width: 100%; height: 100%;
-            background: radial-gradient(circle, rgba(14, 147, 132, 0.32) 0%, transparent 65%);
-            filter: blur(12px);
-            animation: login-deriva-a 16s ease-in-out infinite alternate;
+
+        .login-aurora { border-radius: 9999px; filter: blur(60px); }
+
+        .login-aurora-a {
+            top: -14rem;
+            left: -10rem;
+            width: 32rem;
+            height: 32rem;
+            background: radial-gradient(circle, rgba(45, 212, 191, 0.42) 0%, transparent 68%);
+            animation: login-flotar-a 18s ease-in-out infinite alternate;
         }
-        .login-resplandor-b { right: -9rem; bottom: -7rem; width: 29rem; height: 29rem; }
-        .login-resplandor-b > div {
-            width: 100%; height: 100%;
-            background: radial-gradient(circle, rgba(94, 200, 180, 0.20) 0%, transparent 65%);
-            filter: blur(14px);
-            animation: login-deriva-b 20s ease-in-out infinite alternate;
+
+        .login-aurora-b {
+            right: -12rem;
+            bottom: -10rem;
+            width: 30rem;
+            height: 30rem;
+            background: radial-gradient(circle, rgba(34, 197, 217, 0.26) 0%, transparent 70%);
+            animation: login-flotar-b 22s ease-in-out infinite alternate;
         }
+
+        .login-aurora-c {
+            top: 38%;
+            left: 30%;
+            width: 18rem;
+            height: 18rem;
+            background: radial-gradient(circle, rgba(110, 231, 183, 0.20) 0%, transparent 70%);
+            animation: login-flotar-a 26s ease-in-out infinite alternate-reverse;
+        }
+
         .login-aro {
-            border: 1px solid rgba(255, 255, 255, 0.13);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             border-radius: 9999px;
         }
-        .login-aro-1 { top: 21%; right: 11%; width: 11rem; height: 11rem; }
-        .login-aro-2 { bottom: 26%; left: 52%; width: 5.5rem; height: 5.5rem; border-color: rgba(94, 200, 180, 0.22); }
-        .login-punto { border-radius: 9999px; background: rgba(94, 200, 180, 0.35); filter: blur(1px); }
-        .login-punto-1 { top: 14%; left: 46%; width: 0.45rem; height: 0.45rem; }
-        @keyframes login-deriva-a {
-            from { transform: translate(0, 0) scale(1); }
-            to { transform: translate(2.2rem, 1.6rem) scale(1.06); }
+
+        .login-aro-1 { top: 18%; right: 8%; width: 13rem; height: 13rem; }
+        .login-aro-2 { bottom: 29%; left: 58%; width: 6rem; height: 6rem; border-color: rgba(94, 234, 212, 0.28); }
+        .login-aro-3 { top: 46%; right: 24%; width: 3.4rem; height: 3.4rem; border-color: rgba(94, 234, 212, 0.16); }
+
+        .login-punto { border-radius: 9999px; background: rgba(94, 234, 212, 0.55); box-shadow: 0 0 18px rgba(94, 234, 212, 0.65); }
+        .login-punto-1 { top: 13%; left: 45%; width: 0.4rem; height: 0.4rem; }
+        .login-punto-2 { bottom: 19%; right: 13%; width: 0.3rem; height: 0.3rem; opacity: 0.7; }
+
+        @keyframes login-flotar-a {
+            from { transform: translate3d(0, 0, 0) scale(1); }
+            to { transform: translate3d(2.5rem, 1.8rem, 0) scale(1.08); }
         }
-        @keyframes login-deriva-b {
-            from { transform: translate(0, 0) scale(1.05); }
-            to { transform: translate(-1.8rem, -1.4rem) scale(1); }
+
+        @keyframes login-flotar-b {
+            from { transform: translate3d(0, 0, 0) scale(1.05); }
+            to { transform: translate3d(-2rem, -1.6rem, 0) scale(1); }
         }
+
+        .login-aside-inner {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            gap: clamp(1.6rem, 4vh, 3rem);
+            width: 100%;
+            padding: clamp(2rem, 4vw, 3.5rem);
+        }
+
+        .login-brand { display: flex; align-items: center; gap: 1rem; }
+
+        .login-logo {
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: 3.4rem;
+            height: 3.4rem;
+            border-radius: 1.05rem;
+            font-size: 1.35rem;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+            background: linear-gradient(145deg, #19c3ad 0%, #0e9384 55%, #0b6f66 100%);
+            box-shadow:
+                0 16px 34px -12px rgba(16, 185, 129, 0.85),
+                inset 0 1px 0 rgba(255, 255, 255, 0.42);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+
+        .login-logo::before {
+            content: "";
+            position: absolute;
+            inset: -5px;
+            border-radius: 1.3rem;
+            border: 1px solid rgba(94, 234, 212, 0.28);
+            pointer-events: none;
+        }
+
+        .login-brand-name {
+            font-size: 1.9rem;
+            font-weight: 900;
+            letter-spacing: -0.035em;
+            line-height: 1.05;
+        }
+
+        .login-brand-sub {
+            margin-top: 0.15rem;
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            color: rgba(203, 226, 221, 0.78);
+        }
+
+        .login-hero { max-width: 34rem; }
+
+        .login-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            margin-bottom: 1.35rem;
+            padding: 0.42rem 0.9rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(148, 233, 216, 0.24);
+            background: rgba(255, 255, 255, 0.07);
+            color: #c9f4ea;
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            backdrop-filter: blur(8px);
+        }
+
+        .login-eyebrow-dot {
+            width: 0.45rem;
+            height: 0.45rem;
+            border-radius: 9999px;
+            background: #34d399;
+            box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.22);
+            animation: login-pulso 2.4s ease-in-out infinite;
+        }
+
+        @keyframes login-pulso {
+            0%, 100% { box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.20); }
+            50% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0.05); }
+        }
+
+        .login-titulo {
+            margin: 0;
+            font-size: clamp(2.45rem, 3.6vw, 3.7rem);
+            font-weight: 900;
+            line-height: 0.98;
+            letter-spacing: -0.055em;
+            color: #ffffff;
+        }
+
+        .login-titulo-acento {
+            background: linear-gradient(100deg, #8ff5e2 0%, #3dd9b8 45%, #b8f78d 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .login-bajada {
+            margin: 1.7rem 0 0;
+            max-width: 30rem;
+            font-size: clamp(1rem, 1.15vw, 1.12rem);
+            line-height: 1.75;
+            color: #bcd4cf;
+        }
+
+        .login-features {
+            display: grid;
+            gap: 0.72rem;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .login-features li {
+            display: flex;
+            align-items: center;
+            gap: 0.95rem;
+            padding: 0.85rem 1rem;
+            border-radius: 1.05rem;
+            border: 1px solid rgba(255, 255, 255, 0.11);
+            background: linear-gradient(120deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.028));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(10px) saturate(130%);
+            transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+        }
+
+        .login-features li:hover {
+            transform: translateX(4px);
+            border-color: rgba(94, 234, 212, 0.32);
+            background: linear-gradient(120deg, rgba(45, 212, 191, 0.16), rgba(255, 255, 255, 0.04));
+        }
+
+        .login-feature-icon {
+            display: grid;
+            place-items: center;
+            flex: none;
+            width: 2.55rem;
+            height: 2.55rem;
+            border-radius: 0.85rem;
+            color: #9df3e1;
+            border: 1px solid rgba(94, 234, 212, 0.30);
+            background: linear-gradient(145deg, rgba(45, 212, 191, 0.28), rgba(14, 147, 132, 0.10));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        }
+
+        .login-feature-icon svg { width: 1.2rem; height: 1.2rem; }
+
+        .login-feature-title {
+            display: block;
+            font-size: 0.98rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: #ffffff;
+        }
+
+        .login-feature-sub {
+            display: block;
+            margin-top: 0.12rem;
+            font-size: 0.78rem;
+            color: rgba(188, 212, 207, 0.82);
+        }
+
+        .login-aside-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            padding-top: 0.25rem;
+        }
+
+        .login-aside-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.42rem 0.8rem;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.055);
+            color: rgba(220, 240, 236, 0.86);
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .login-aside-chip svg { width: 0.85rem; height: 0.85rem; color: #6ee7b7; }
+
+        /* ----------------------------------------------------------------- Main */
+        .login-main {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1.1rem, 4vw, 3rem);
+            background:
+                radial-gradient(90% 60% at 100% 0%, rgba(16, 185, 129, 0.10) 0%, transparent 58%),
+                radial-gradient(80% 60% at 0% 100%, rgba(14, 147, 132, 0.10) 0%, transparent 60%),
+                linear-gradient(170deg, var(--lg-bg) 0%, var(--lg-bg-soft) 100%);
+        }
+
+        .login-main::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image: radial-gradient(rgba(15, 118, 110, 0.22) 1px, transparent 1px);
+            background-size: 26px 26px;
+            opacity: 0.28;
+            -webkit-mask-image: radial-gradient(ellipse 70% 60% at 60% 40%, #000 10%, transparent 75%);
+            mask-image: radial-gradient(ellipse 70% 60% at 60% 40%, #000 10%, transparent 75%);
+        }
+
+        html.dark .login-main::before {
+            background-image: radial-gradient(rgba(94, 234, 212, 0.20) 1px, transparent 1px);
+            opacity: 0.22;
+        }
+
+        .login-main::after {
+            content: "";
+            position: absolute;
+            top: -18rem;
+            right: -14rem;
+            width: 38rem;
+            height: 38rem;
+            border-radius: 9999px;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.16) 0%, transparent 65%);
+            filter: blur(30px);
+            pointer-events: none;
+        }
+
+        .login-main-inner {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 30rem;
+        }
+
+        .login-mobile-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.85rem;
+            margin-bottom: 1.6rem;
+        }
+
+        .login-mobile-brand .login-logo {
+            width: 2.9rem;
+            height: 2.9rem;
+            border-radius: 0.95rem;
+            font-size: 1.15rem;
+        }
+
+        .login-mobile-brand-name {
+            font-size: 1.45rem;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1;
+            color: var(--lg-title);
+        }
+
+        .login-mobile-brand-sub {
+            margin-top: 0.2rem;
+            font-size: 0.7rem;
+            color: var(--lg-muted);
+        }
+
+        .login-card {
+            position: relative;
+            width: 100%;
+            padding: clamp(1.7rem, 4vw, 2.6rem);
+            border-radius: 1.75rem;
+            border: 1px solid var(--lg-card-border);
+            background: var(--lg-card);
+            box-shadow: var(--lg-card-shadow);
+            backdrop-filter: blur(18px) saturate(145%);
+            -webkit-backdrop-filter: blur(18px) saturate(145%);
+        }
+
+        .login-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 12%;
+            right: 12%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.55), transparent);
+            pointer-events: none;
+        }
+
+        .login-card-head { text-align: center; }
+
+        .login-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.38rem 0.85rem;
+            border-radius: 9999px;
+            border: 1px solid var(--lg-chip-border);
+            background: var(--lg-chip-bg);
+            color: var(--lg-chip-text);
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
+
+        .login-chip svg { width: 0.8rem; height: 0.8rem; }
+
+        .login-card-title {
+            margin: 1.15rem 0 0;
+            font-size: clamp(1.95rem, 3vw, 2.45rem);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: -0.045em;
+            color: var(--lg-title);
+        }
+
+        .login-card-sub {
+            margin: 0.7rem auto 0;
+            max-width: 24rem;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--lg-muted);
+        }
+
+        .login-form { margin-top: 1.9rem; }
+
+        .login-alert {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.55rem;
+            margin-bottom: 1.25rem;
+            padding: 0.8rem 0.95rem;
+            border-radius: 0.9rem;
+            border: 1px solid var(--lg-chip-border);
+            background: var(--lg-chip-bg);
+            color: var(--lg-chip-text);
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .login-alert svg { flex: none; width: 1.05rem; height: 1.05rem; margin-top: 0.05rem; }
+
+        .login-field + .login-field { margin-top: 1.15rem; }
+
+        .login-label {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            color: var(--lg-label);
+        }
+
+        .login-control { position: relative; }
+
+        .login-control-icon {
+            position: absolute;
+            top: 50%;
+            left: 1.05rem;
+            width: 1.15rem;
+            height: 1.15rem;
+            color: var(--lg-icon);
+            transform: translateY(-50%);
+            pointer-events: none;
+            transition: color 0.2s ease;
+        }
+
+        .login-input {
+            width: 100%;
+            height: 3.55rem;
+            padding: 0 1rem 0 3rem;
+            border-radius: 1rem;
+            border: 1.5px solid var(--lg-input-border);
+            background: var(--lg-input-bg);
+            color: var(--lg-input-text);
+            font-family: inherit;
+            font-size: 0.98rem;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .login-input::placeholder { color: var(--lg-icon); opacity: 0.75; }
+
+        .login-input:hover { border-color: rgba(14, 147, 132, 0.45); }
+
+        .login-input:focus {
+            border-color: #0e9384;
+            box-shadow: 0 0 0 4px var(--lg-ring);
+        }
+
+        .login-control:focus-within .login-control-icon { color: #0e9384; }
+
+        .login-input--password { padding-right: 3.35rem; }
+
+        .login-eye {
+            position: absolute;
+            top: 50%;
+            right: 0.7rem;
+            display: grid;
+            place-items: center;
+            width: 2.2rem;
+            height: 2.2rem;
+            border: 0;
+            border-radius: 0.7rem;
+            background: transparent;
+            color: var(--lg-icon);
+            cursor: pointer;
+            transform: translateY(-50%);
+            transition: color 0.2s ease, background 0.2s ease;
+        }
+
+        .login-eye:hover {
+            color: #0e9384;
+            background: rgba(14, 147, 132, 0.08);
+        }
+
+        .login-eye svg { width: 1.15rem; height: 1.15rem; }
+
+        .login-error {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin: 0.45rem 0 0;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #dc2626;
+        }
+
+        html.dark .login-error { color: #fca5a5; }
+
+        .login-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-top: 1.2rem;
+        }
+
+        .login-remember {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: var(--lg-muted);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .login-remember input {
+            width: 1.05rem;
+            height: 1.05rem;
+            margin: 0;
+            border-radius: 0.35rem;
+            accent-color: #0e9384;
+            cursor: pointer;
+        }
+
+        .login-help {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--lg-muted);
+        }
+
+        .login-submit {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            width: 100%;
+            height: 3.55rem;
+            margin-top: 1.45rem;
+            overflow: hidden;
+            border: 0;
+            border-radius: 1rem;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            cursor: pointer;
+            background: linear-gradient(115deg, #0e9384 0%, #10b981 55%, #0b9c74 100%);
+            box-shadow:
+                0 20px 38px -18px rgba(16, 185, 129, 0.9),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
+            transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+
+        .login-submit::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.30) 50%, transparent 70%);
+            transform: translateX(-130%);
+            transition: transform 0.7s ease;
+            pointer-events: none;
+        }
+
+        .login-submit:hover {
+            transform: translateY(-2px);
+            filter: saturate(1.08);
+            box-shadow:
+                0 26px 46px -18px rgba(16, 185, 129, 0.95),
+                inset 0 1px 0 rgba(255, 255, 255, 0.32);
+        }
+
+        .login-submit:hover::after { transform: translateX(130%); }
+
+        .login-submit:active { transform: translateY(0) scale(0.99); }
+
+        .login-submit:focus-visible {
+            outline: 3px solid rgba(14, 147, 132, 0.45);
+            outline-offset: 3px;
+        }
+
+        .login-submit svg { width: 1.1rem; height: 1.1rem; }
+
+        .login-footnote {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            margin-top: 1.5rem;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--lg-muted);
+            text-align: center;
+        }
+
+        .login-footnote svg { width: 0.9rem; height: 0.9rem; color: #0e9384; }
+
+        html.dark .login-footnote svg { color: #34d399; }
+
+        /* ------------------------------------------------------------- Responsive */
+        @media (min-width: 1024px) {
+            .login-shell { grid-template-columns: minmax(0, 46%) minmax(0, 1fr); }
+
+            .login-aside {
+                display: flex;
+                animation: login-aparecer 0.6s ease both;
+            }
+
+            .login-mobile-brand { display: none; }
+
+            .login-main-inner { max-width: 31rem; }
+        }
+
+        @media (min-width: 1440px) {
+            .login-shell { grid-template-columns: minmax(0, 48%) minmax(0, 1fr); }
+        }
+
+        @keyframes login-aparecer {
+            from { opacity: 0; transform: translateX(-14px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        @media (max-height: 760px) and (min-width: 1024px) {
+            .login-aside-inner { gap: 1.35rem; padding-block: 1.8rem; }
+            .login-titulo { font-size: clamp(2.1rem, 3vw, 2.9rem); }
+            .login-bajada { margin-top: 1.1rem; }
+            .login-features { gap: 0.5rem; }
+            .login-features li { padding: 0.62rem 0.85rem; }
+            .login-feature-sub { display: none; }
+            .login-aside-footer { display: none; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
-            .login-resplandor-a > div, .login-resplandor-b > div { animation: none; }
+            .login-aurora,
+            .login-eyebrow-dot,
+            .login-aside { animation: none !important; }
+            .login-features li,
+            .login-submit,
+            .login-submit::after { transition: none !important; }
         }
     </style>
 </head>
-<body class="min-h-screen bg-[#e9efec] text-[#22332f] antialiased dark:bg-slate-900 dark:text-slate-100">
-    <div class="flex min-h-screen w-full">
-        <aside id="login-aside" class="login-aside hidden w-[42%] flex-col justify-between px-10 py-12 text-white lg:flex xl:w-[39%] xl:px-14">
+<body class="login-body">
+    <div class="login-shell">
+        <aside id="login-aside" class="login-aside" aria-label="Información de FarmaERP">
             <div class="login-fondo" aria-hidden="true">
-                <div class="login-capa login-reticula" data-depth="0.015"></div>
-                <div class="login-capa login-resplandor-a" data-depth="0.04"><div></div></div>
-                <div class="login-capa login-resplandor-b" data-depth="0.065"><div></div></div>
-                <div class="login-capa login-aro login-aro-1" data-depth="0.10"></div>
-                <div class="login-capa login-aro login-aro-2" data-depth="0.13"></div>
+                <div class="login-capa login-reticula" data-depth="0.012"></div>
+                <div class="login-capa login-aurora login-aurora-a" data-depth="0.03"></div>
+                <div class="login-capa login-aurora login-aurora-b" data-depth="0.05"></div>
+                <div class="login-capa login-aurora login-aurora-c" data-depth="0.07"></div>
+                <div class="login-capa login-aro login-aro-1" data-depth="0.09"></div>
+                <div class="login-capa login-aro login-aro-2" data-depth="0.12"></div>
+                <div class="login-capa login-aro login-aro-3" data-depth="0.06"></div>
                 <div class="login-capa login-punto login-punto-1" data-depth="0.13"></div>
+                <div class="login-capa login-punto login-punto-2" data-depth="0.10"></div>
             </div>
 
-            <div class="relative z-10 flex h-full flex-col justify-between">
-            <div class="flex items-center gap-4">
-                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0e9384] shadow-[0_10px_30px_rgba(14,147,132,0.35)]">
-                    <span class="text-2xl font-black text-white">Rx</span>
-                </div>
-                <div>
-                    <div class="text-3xl font-black tracking-tight text-white">FarmaERP</div>
-                    <div class="text-sm text-slate-300">Sistema de Gestión Farmacéutica</div>
-                </div>
-            </div>
-
-            <div class="mt-12">
-                <h1 class="max-w-md text-5xl font-black leading-none tracking-[-0.06em] text-white xl:text-6xl">
-                    Control total
-                    <br />
-                    de tu cadena
-                    <br />
-                    <span class="text-[#5ec8b4]">de farmacias.</span>
-                </h1>
-
-                <p class="mt-8 max-w-md text-2xl leading-relaxed text-[#c3d4cf]">
-                    Administra sucursales, inventario,
-                    <br />
-                    ventas y reportes desde un solo
-                    <br />
-                    lugar. Seguro, rápido y confiable.
-                </p>
-            </div>
-
-            <div class="mt-10 space-y-6">
-                <div class="flex items-center gap-4">
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-[#5ec8b4] ring-1 ring-white/15">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12h10M12 7v10m7-5a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <div class="login-aside-inner">
+                <header class="login-brand">
+                    <div class="login-logo" aria-hidden="true">Rx</div>
+                    <div>
+                        <div class="login-brand-name">FarmaERP</div>
+                        <div class="login-brand-sub">Sistema de Gestión Farmacéutica</div>
                     </div>
-                    <span class="text-xl font-medium text-white">Multi-sucursal en tiempo real</span>
+                </header>
+
+                <div class="login-hero">
+                    <span class="login-eyebrow">
+                        <span class="login-eyebrow-dot" aria-hidden="true"></span>
+                        Plataforma integral
+                    </span>
+
+                    <h1 class="login-titulo">
+                        Control total
+                        <br />
+                        de tu cadena
+                        <br />
+                        <span class="login-titulo-acento">de farmacias.</span>
+                    </h1>
+
+                    <p class="login-bajada">
+                        Administra sucursales, inventario, ventas y reportes desde un solo lugar.
+                        Seguro, rápido y confiable.
+                    </p>
                 </div>
 
-                <div class="flex items-center gap-4">
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-[#0e9384] ring-1 ring-white/15">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                    </div>
-                    <span class="text-xl font-medium text-white">Control de lotes y caducidades</span>
-                </div>
+                <ul class="login-features">
+                    <li>
+                        <span class="login-feature-icon" aria-hidden="true">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12h4l2 6 4-14 2 8h6" />
+                            </svg>
+                        </span>
+                        <span>
+                            <span class="login-feature-title">Multi-sucursal en tiempo real</span>
+                            <span class="login-feature-sub">Stock y ventas sincronizadas al instante</span>
+                        </span>
+                    </li>
+                    <li>
+                        <span class="login-feature-icon" aria-hidden="true">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </span>
+                        <span>
+                            <span class="login-feature-title">Control de lotes y caducidades</span>
+                            <span class="login-feature-sub">Alertas tempranas para evitar pérdidas</span>
+                        </span>
+                    </li>
+                    <li>
+                        <span class="login-feature-icon" aria-hidden="true">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M7 11h10M9 15h6M5 7l1 12h12l1-12" />
+                            </svg>
+                        </span>
+                        <span>
+                            <span class="login-feature-title">POS optimizado para cajeros</span>
+                            <span class="login-feature-sub">Cobro ágil con lector de código de barras</span>
+                        </span>
+                    </li>
+                </ul>
 
-                <div class="flex items-center gap-4">
-                    <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-[#0e9384] ring-1 ring-white/15">
-                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M7 11h10M9 15h6M5 7l1 12h12l1-12" /></svg>
-                    </div>
-                    <span class="text-xl font-medium text-white">POS optimizado para cajeros</span>
-                </div>
-            </div>
+                <footer class="login-aside-footer">
+                    <span class="login-aside-chip">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                        Datos protegidos
+                    </span>
+                    <span class="login-aside-chip">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                        Operación en tiempo real
+                    </span>
+                    <span class="login-aside-chip">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3m4-14h10M9 11h6m-6 4h6" /></svg>
+                        Multi-sucursal
+                    </span>
+                </footer>
             </div>
         </aside>
 
-        <main class="flex flex-1 items-center justify-center bg-[#e9efec] px-6 py-10 sm:px-10 lg:px-16 xl:px-20">
-            <div class="w-full max-w-135">
-                <div class="mb-8 flex items-center justify-center gap-3 lg:hidden">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0e9384] shadow-[0_12px_28px_rgba(14,147,132,0.32)]">
-                        <span class="text-lg font-black text-slate-900">Rx</span>
-                    </div>
-                    <div class="text-left">
-                        <div class="text-2xl font-black tracking-tight text-slate-900">FarmaERP</div>
-                        <div class="text-xs text-slate-500">Gestión farmacéutica</div>
+        <main class="login-main">
+            <div class="login-main-inner">
+                <div class="login-mobile-brand">
+                    <div class="login-logo" aria-hidden="true">Rx</div>
+                    <div>
+                        <div class="login-mobile-brand-name">FarmaERP</div>
+                        <div class="login-mobile-brand-sub">Gestión farmacéutica</div>
                     </div>
                 </div>
 
-                <div class="rounded-[28px] bg-[#e9efec] px-0 py-0 sm:px-0">
-                    <div class="mb-8 text-center">
-                        <h2 class="text-5xl font-black tracking-tighter text-slate-900">Iniciar sesión</h2>
-                        <p class="mt-4 text-xl text-slate-500">Ingresa tus credenciales para acceder al sistema</p>
+                <section class="login-card" aria-labelledby="login-title">
+                    <div class="login-card-head">
+                        <span class="login-chip">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                            Acceso seguro
+                        </span>
+
+                        <h2 id="login-title" class="login-card-title">Iniciar sesión</h2>
+                        <p class="login-card-sub">Ingresa tus credenciales para acceder al sistema</p>
                     </div>
 
-                    <form method="POST" action="{{ route('login') }}" class="space-y-6">
+                    <form method="POST" action="{{ route('login') }}" class="login-form">
                         @csrf
 
                         @if (session('status'))
-                            <div class="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700" role="alert">
-                                {{ session('status') }}
+                            <div class="login-alert" role="status">
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>{{ session('status') }}</span>
                             </div>
                         @endif
 
-                        <div class="space-y-2">
-                            <label for="email" class="block text-base font-medium text-slate-700">Correo electrónico</label>
-                            <input
-                                id="email"
-                                name="email"
-                                type="email"
-                                value="{{ old('email') }}"
-                                required
-                                autofocus
-                                autocomplete="email"
-                                placeholder="correo@ejemplo.com"
-                                class="h-14 w-full rounded-2xl border border-slate-300 bg-white px-4 text-base text-slate-900 placeholder:text-slate-400 transition-all duration-200 focus:border-[#0e9384] focus:outline-none focus:ring-4 focus:ring-[#0e9384]/15"
-                                aria-describedby="email-error"
-                            />
+                        <div class="login-field">
+                            <label for="email" class="login-label">Correo electrónico</label>
+                            <div class="login-control">
+                                <svg class="login-control-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                                </svg>
+                                <input
+                                    id="email"
+                                    name="email"
+                                    type="email"
+                                    value="{{ old('email') }}"
+                                    required
+                                    autofocus
+                                    autocomplete="email"
+                                    placeholder="correo@ejemplo.com"
+                                    class="login-input"
+                                    aria-describedby="email-error"
+                                />
+                            </div>
                             @error('email')
-                                <p id="email-error" class="mt-1 text-sm text-red-500" role="alert">{{ $message }}</p>
+                                <p id="email-error" class="login-error" role="alert">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    {{ $message }}
+                                </p>
                             @enderror
                         </div>
 
-                        <div class="space-y-2">
-                            <label for="password" class="block text-base font-medium text-slate-700">Contraseña</label>
-                            <div class="relative">
+                        <div class="login-field">
+                            <label for="password" class="login-label">Contraseña</label>
+                            <div class="login-control">
+                                <svg class="login-control-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                </svg>
                                 <input
                                     id="password"
                                     name="password"
@@ -181,55 +916,64 @@
                                     required
                                     autocomplete="current-password"
                                     placeholder="••••••••"
-                                    class="h-14 w-full rounded-2xl border border-slate-300 bg-white px-4 pr-12 text-base text-slate-900 placeholder:text-slate-400 transition-all duration-200 focus:border-[#0e9384] focus:outline-none focus:ring-4 focus:ring-[#0e9384]/15"
+                                    class="login-input login-input--password"
                                     aria-describedby="password-error"
                                 />
                                 <button
                                     type="button"
-                                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 transition-colors hover:text-[#0e9384]"
+                                    class="login-eye"
                                     onclick="togglePasswordVisibility()"
-                                    aria-label="Mostrar/ocultar contraseña"
+                                    aria-label="Mostrar u ocultar contraseña"
                                 >
-                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" data-visible aria-hidden="true">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" data-visible aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
-                                    <svg class="hidden h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" data-hidden aria-hidden="true">
+                                    <svg class="hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" data-hidden aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L3 3m8.278 8.278a2 2 0 012.829 0" />
                                     </svg>
                                 </button>
                             </div>
                             @error('password')
-                                <p id="password-error" class="mt-1 text-sm text-red-500" role="alert">{{ $message }}</p>
+                                <p id="password-error" class="login-error" role="alert">
+                                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                    {{ $message }}
+                                </p>
                             @enderror
                         </div>
 
-                        <div class="flex items-center justify-between gap-3 pt-1">
-                            <label for="remember" class="flex cursor-pointer items-center gap-3 text-base text-slate-600">
+                        <div class="login-row">
+                            <label for="remember" class="login-remember">
                                 <input
                                     id="remember"
                                     name="remember"
                                     type="checkbox"
                                     value="1"
                                     {{ old('remember') ? 'checked' : '' }}
-                                    class="h-4 w-4 rounded border-slate-300 bg-white text-[#0e9384] focus:ring-2 focus:ring-[#0e9384]/30 focus:ring-offset-0"
                                 />
                                 <span>Recordarme</span>
                             </label>
                         </div>
 
-                        <button
-                            type="submit"
-                            class="theme-button theme-button-primary mt-2 h-14 w-full rounded-2xl text-lg"
-                        >
+                        <button type="submit" class="login-submit">
                             Iniciar sesión
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 12h14m-6-6l6 6-6 6" />
+                            </svg>
                         </button>
                     </form>
 
-                    <p class="mt-8 text-center text-sm text-slate-500">
+                    <p class="login-footnote">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
                         Acceso restringido &middot; Solo personal autorizado
                     </p>
-                </div>
+                </section>
+
+                <p class="mt-6 text-center text-xs" style="color: var(--lg-muted);">
+                    &copy; {{ date('Y') }} FarmaERP &middot; Plataforma multi-sucursal
+                </p>
             </div>
         </main>
     </div>
