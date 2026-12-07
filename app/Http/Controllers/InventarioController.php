@@ -87,8 +87,9 @@ class InventarioController extends Controller
             ->filter(fn (Producto $producto) => (int) $producto->stock_sucursal <= $producto->stockMinimoAlerta())
             ->count();
         $valorTotal = $productos->sum(function (Producto $producto): float {
+            $principal = $producto->presentacionPrincipalDe();
             $precio = $producto->precioUnidad()
-                ?? (float) ($producto->presentacionPrincipalDe()?->precio_presentacion ?? 0);
+                ?? ($principal === null ? 0.0 : (float) $principal->precio_presentacion);
 
             return (float) $producto->stock_sucursal * $precio;
         });
@@ -246,8 +247,8 @@ class InventarioController extends Controller
                 $conLotes = (int) $producto->lotes_count > 0;
                 $conVentas = (int) $producto->ventas_count > 0;
 
-                $producto->presentacionPrincipal = $producto->presentacionPrincipalDe();
-                $producto->precioUnidad = $producto->precioUnidad();
+                $producto->setAttribute('presentacionPrincipal', $producto->presentacionPrincipalDe());
+                $producto->setAttribute('precioUnidad', $producto->precioUnidad());
                 $producto->puedeDesactivarse = ! $conStock && ! $conLotes;
                 $producto->puedeEliminarse = $producto->puedeDesactivarse && ! $conVentas;
 
@@ -330,6 +331,8 @@ class InventarioController extends Controller
      *
      * Entrada: producto y filas validadas del formulario.
      * Salida: ninguna (escribe `presentacion_producto`).
+     *
+     * @param  array<int|string, array<string, mixed>>  $presentaciones
      */
     private function sincronizarPresentaciones(Producto $producto, array $presentaciones): void
     {
@@ -376,6 +379,9 @@ class InventarioController extends Controller
      *
      * Entrada: filas validadas, catálogo indexado por id y producto en edición.
      * Salida: índice de la fila principal.
+     *
+     * @param  array<int|string, array<string, mixed>>  $presentaciones
+     * @param  Collection<int, PresentacionProducto>  $catalogo
      */
     private function indicePresentacionPrincipal(array $presentaciones, Collection $catalogo, ?Producto $producto = null): int
     {
@@ -402,18 +408,18 @@ class InventarioController extends Controller
             if ($idPrincipalActual !== null) {
                 foreach ($presentaciones as $indice => $fila) {
                     if ((int) $fila['id_presentacion'] === (int) $idPrincipalActual) {
-                        return $indice;
+                        return (int) $indice;
                     }
                 }
             }
         }
 
         if ($indiceCaja !== null) {
-            return $indiceCaja;
+            return (int) $indiceCaja;
         }
 
         if ($indiceUnidad !== null && count($presentaciones) === 1) {
-            return $indiceUnidad;
+            return (int) $indiceUnidad;
         }
 
         return 0;

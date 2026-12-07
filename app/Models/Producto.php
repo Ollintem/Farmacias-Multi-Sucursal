@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
@@ -53,6 +54,8 @@ class Producto extends Model
 
     /**
      * Presentación principal del producto (la marcada con `es_principal`).
+     *
+     * @return HasOne<ProductoPresentacion, $this>
      */
     public function presentacionPrincipal(): HasOne
     {
@@ -78,6 +81,8 @@ class Producto extends Model
     /**
      * Sucursales donde el producto fue dado de alta (catálogo global: la
      * sucursal no vive en `productos` sino en este pivot).
+     *
+     * @return BelongsToMany<Sucursal, $this>
      */
     public function sucursales(): BelongsToMany
     {
@@ -98,6 +103,8 @@ class Producto extends Model
      *
      * Prefiere la marcada con `es_principal`; si ninguna lo está (datos
      * heredados) cae a «caja» y, en último caso, a la primera.
+     *
+     * @param  Collection<int, ProductoPresentacion>|null  $presentaciones
      */
     public function presentacionPrincipalDe(?Collection $presentaciones = null): ?ProductoPresentacion
     {
@@ -109,7 +116,7 @@ class Producto extends Model
 
         return $presentaciones->firstWhere('es_principal', true)
             ?? $presentaciones->first(
-                fn (ProductoPresentacion $presentacion): bool => strcasecmp($presentacion->presentacion?->presentacion ?? '', 'Caja') === 0
+                fn (ProductoPresentacion $presentacion): bool => strcasecmp($presentacion->presentacion->presentacion, 'Caja') === 0
             )
             ?? $presentaciones->first();
     }
@@ -117,13 +124,15 @@ class Producto extends Model
     /**
      * Presentaciones del producto para listados: la principal va primero y el
      * resto por nombre.
+     *
+     * @return Collection<int, ProductoPresentacion>
      */
     public function presentacionesOrdenadas(): Collection
     {
         return $this->presentacionesPrecio
             ->sortBy([
                 fn (ProductoPresentacion $presentacion): int => $presentacion->es_principal ? 0 : 1,
-                fn (ProductoPresentacion $presentacion): string => mb_strtolower($presentacion->presentacion?->presentacion ?? ''),
+                fn (ProductoPresentacion $presentacion): string => mb_strtolower($presentacion->presentacion->presentacion),
             ])
             ->values();
     }
@@ -164,7 +173,8 @@ class Producto extends Model
      */
     public function stockMinimoAlerta(): int
     {
-        $minimo = (int) ($this->presentacionPrincipalDe()?->stock_minimo ?? 0);
+        $principal = $this->presentacionPrincipalDe();
+        $minimo = $principal === null ? 0 : $principal->stock_minimo;
 
         return $minimo > 0 ? $minimo : 15;
     }
@@ -190,7 +200,8 @@ class Producto extends Model
      */
     public function unidadesPorCaja(): ?int
     {
-        $unidades = (int) ($this->presentacionPrincipalDe()?->unidades ?? 0);
+        $principal = $this->presentacionPrincipalDe();
+        $unidades = $principal === null ? 0 : $principal->unidades;
 
         return $unidades >= 2 ? $unidades : null;
     }
@@ -201,7 +212,9 @@ class Producto extends Model
      */
     public function factorPrincipal(): int
     {
-        return max(1, (int) ($this->presentacionPrincipalDe()?->unidades ?? 1));
+        $principal = $this->presentacionPrincipalDe();
+
+        return max(1, $principal === null ? 1 : $principal->unidades);
     }
 
     /**
@@ -212,7 +225,7 @@ class Producto extends Model
     public function precioUnidad(): ?float
     {
         $unidad = $this->presentacionesPrecio->first(
-            fn (ProductoPresentacion $presentacion): bool => strcasecmp($presentacion->presentacion?->presentacion ?? '', 'Unidad') === 0
+            fn (ProductoPresentacion $presentacion): bool => strcasecmp($presentacion->presentacion->presentacion, 'Unidad') === 0
         );
 
         return $unidad?->precio_presentacion !== null ? (float) $unidad->precio_presentacion : null;

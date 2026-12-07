@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Compra;
+use App\Models\Producto;
 use App\Models\Sucursal;
 use App\Models\Traspaso;
 use Carbon\Carbon;
@@ -289,16 +290,21 @@ class EntradasController extends Controller
     {
         return $lineas
             ->groupBy(function (mixed $linea): int|string {
-                return ($linea->producto ?? $linea->lote?->producto)?->id ?? 'sin-producto';
+                $producto = data_get($linea, 'producto') ?? data_get($linea, 'lote.producto');
+
+                return $producto instanceof Producto ? $producto->id : 'sin-producto';
             })
             ->map(function (Collection $grupo): array {
-                $producto = $grupo->first()->producto ?? $grupo->first()->lote?->producto;
+                $primera = $grupo->first();
+                $producto = data_get($primera, 'producto') ?? data_get($primera, 'lote.producto');
+                $producto = $producto instanceof Producto ? $producto : null;
                 $unidades = (int) $grupo->sum(fn (mixed $linea): int => (int) ($linea->stock_lote ?? $linea->cantidad ?? 0));
                 $principal = $producto?->presentacionPrincipalDe();
-                $factor = max(1, (int) ($principal?->unidades ?? 1));
+                $factor = $principal === null ? 1 : max(1, $principal->unidades);
+                $nombre = $principal === null ? 'Presentación' : $principal->presentacion->presentacion;
 
                 return [
-                    'nombre' => $principal?->presentacion?->presentacion ?? 'Presentación',
+                    'nombre' => $nombre,
                     'cantidad' => intdiv($unidades, $factor),
                 ];
             })

@@ -631,6 +631,23 @@
             color: var(--lg-muted);
         }
 
+        .login-help a {
+            color: var(--lg-chip-text);
+            font-weight: 700;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .login-help a:hover {
+            color: #0e9384;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        html.dark .login-help a:hover {
+            color: #6ee7b7;
+        }
+
         .login-submit {
             position: relative;
             display: inline-flex;
@@ -953,6 +970,10 @@
                                 />
                                 <span>Recordarme</span>
                             </label>
+
+                            <span class="login-help">
+                                <a href="{{ route('password.request') }}">¿Olvidaste tu contraseña?</a>
+                            </span>
                         </div>
 
                         <button type="submit" class="login-submit">

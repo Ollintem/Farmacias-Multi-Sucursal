@@ -28,7 +28,7 @@ class RolPermisoController extends Controller
             ->orderBy('tipo_rol')
             ->get();
 
-        $selectedRolId = (int) ($request->query('rol') ?? $roles->first()?->id ?? 0);
+        $selectedRolId = (int) ($request->query('rol') ?? $roles->pluck('id')->first() ?? 0);
         $selectedRol = $roles->firstWhere('id', $selectedRolId) ?? $roles->first();
 
         $modulos = Modulo::query()

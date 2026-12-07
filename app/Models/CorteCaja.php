@@ -139,7 +139,7 @@ class CorteCaja extends Model
     {
         $horario = self::HORARIOS[$this->claveTurno()] ?? null;
 
-        if ($horario === null || $this->fecha_inicio === null) {
+        if ($horario === null) {
             return null;
         }
 

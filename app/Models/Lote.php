@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Compra|null $compra
  * @property-read Proveedor|null $proveedor
  * @property-read Producto|null $producto
+ * @property-read PresentacionProducto|null $presentacion
  */
 class Lote extends Model
 {
@@ -110,6 +111,8 @@ class Lote extends Model
 
     /**
      * Presentación con la que se registró el lote (su caja).
+     *
+     * @return BelongsTo<PresentacionProducto, $this>
      */
     public function presentacion(): BelongsTo
     {
@@ -175,8 +178,15 @@ class Lote extends Model
             return null;
         }
 
-        $unidades = (int) ($this->producto?->presentacionesPrecio
-            ->firstWhere('id_presentacion', $this->id_presentacion)?->unidades ?? 0);
+        $producto = $this->producto;
+
+        if ($producto === null) {
+            return null;
+        }
+
+        $presentacion = $producto->presentacionesPrecio
+            ->firstWhere('id_presentacion', $this->id_presentacion);
+        $unidades = $presentacion === null ? 0 : $presentacion->unidades;
 
         return $unidades >= 2 ? $unidades : null;
     }
@@ -195,7 +205,8 @@ class Lote extends Model
      */
     public function partesDeUnidades(int $unidadesBase): array
     {
-        $etiqueta = strtolower($this->presentacion?->presentacion ?? 'caja');
+        $presentacion = $this->presentacion;
+        $etiqueta = strtolower($presentacion === null ? 'caja' : $presentacion->presentacion);
         $porCaja = $this->unidadesPresentacion();
 
         if ($porCaja === null || $unidadesBase <= 0) {

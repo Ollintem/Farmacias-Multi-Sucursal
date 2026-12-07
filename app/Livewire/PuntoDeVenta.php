@@ -36,6 +36,11 @@ use Livewire\Component;
  * @property-read float $pagado
  * @property-read bool $puedeConfirmar
  * @property-read list<array<string, mixed>> $stockGlobal
+ * @property-read ?CorteCaja $corteActivo
+ * @property-read ?CorteCaja $cortePropio
+ * @property-read bool $cajaAbierta
+ * @property-read string $turnoSugerido
+ * @property-read ?Sucursal $sucursalActiva
  */
 #[Layout('layouts.app')]
 #[Title('Punto de venta')]
@@ -96,6 +101,7 @@ class PuntoDeVenta extends Component
     public ?float $selectorPrecioUnidad = null;
 
     // Cajas selladas y unidades sueltas del producto en la sucursal activa.
+    /** @var array{unidades_por_caja: int, selladas: int, sueltas: int}|null */
     public ?array $selectorEstadoCajas = null;
 
     // Modal «Stock global»: stock real de todas las sucursales (solo lectura).
@@ -436,7 +442,7 @@ class PuntoDeVenta extends Component
         if ($presentaciones->count() === 1) {
             $relacion = $presentaciones->first();
 
-            if (strcasecmp($relacion->presentacion?->presentacion ?? '', 'Unidad') === 0) {
+            if (strcasecmp($relacion->presentacion->presentacion, 'Unidad') === 0) {
                 if ($producto->es_controlado) {
                     $this->recetaPresentacionId = null;
                     $this->abrirReceta($productoId);
@@ -505,7 +511,7 @@ class PuntoDeVenta extends Component
 
         $this->cerrarSelector();
 
-        if (strcasecmp($relacion->presentacion?->presentacion ?? '', 'Unidad') === 0) {
+        if (strcasecmp($relacion->presentacion->presentacion, 'Unidad') === 0) {
             if ($producto->es_controlado) {
                 $this->recetaPresentacionId = null;
                 $this->abrirReceta($producto->id);
@@ -530,6 +536,9 @@ class PuntoDeVenta extends Component
         return true;
     }
 
+    /**
+     * @param  array<string, string>|null  $receta
+     */
     private function agregarUnidadAlCarrito(int $productoId, ?array $receta = null): void
     {
         $producto = Producto::with('presentacionesPrecio.presentacion')->findOrFail($productoId);
@@ -700,7 +709,7 @@ class PuntoDeVenta extends Component
         $unidades = max(1, (int) $relacion->unidades);
         $disponible = $this->stockDisponibleEnSucursal($productoId);
         $maxPresentaciones = (int) floor($disponible / $unidades);
-        $etiqueta = $producto->nombre_producto.' ('.($relacion->presentacion?->presentacion ?? '').')';
+        $etiqueta = $producto->nombre_producto.' ('.$relacion->presentacion->presentacion.')';
 
         if ($maxPresentaciones < 1) {
             if ($disponible === 0) {
@@ -918,7 +927,7 @@ class PuntoDeVenta extends Component
                 }
                 $venta = Venta::create([
                     'id_sucursal' => (int) $sucursalId,
-                    'id_corte_caja' => $corteActivo?->id,
+                    'id_corte_caja' => $corteActivo->id,
                     'folio' => $folio,
                     'descuento' => 0,
                     'total' => $this->total,
@@ -1089,7 +1098,7 @@ class PuntoDeVenta extends Component
 
     public function setEfectivoRapido(float $monto): void
     {
-        $this->efectivoRecibido = round((float) $this->efectivoRecibido + $monto, 2);
+        $this->efectivoRecibido = (string) round((float) $this->efectivoRecibido + $monto, 2);
     }
 
     public function limpiarEfectivo(): void
@@ -1161,19 +1170,19 @@ class PuntoDeVenta extends Component
         }
 
         // Solo preview: la venta aún NO se registra. Se registrará al imprimir.
-        $sucursalTicket = $sucursalId ? Sucursal::find((int) $sucursalId) : null;
+        $sucursalTicket = Sucursal::find((int) $sucursalId);
         $folioPreview = 'V-'.date('Ymd').'-'.str_pad((string) (Venta::count() + 1), 5, '0', STR_PAD_LEFT);
         $this->ticketDatos = [
             'folio' => $folioPreview,
             'fecha' => now()->format('d/m/Y H:i'),
-            'sucursal' => $sucursalTicket?->nombre_sucursal ?? '—',
-            'sucursalDireccion' => $sucursalTicket?->direccion ?? null,
-            'caja' => $corteActivo?->caja ?? '—',
-            'turno' => $corteActivo?->turno ?? '—',
+            'sucursal' => data_get($sucursalTicket, 'nombre_sucursal') ?? '—',
+            'sucursalDireccion' => data_get($sucursalTicket, 'direccion'),
+            'caja' => $corteActivo->caja,
+            'turno' => $corteActivo->turno,
             'cajero' => $usuario->name ?? trim(($usuario->nombre ?? '').' '.($usuario->apellido ?? '')),
             'items' => array_map(fn (array $it): array => [
                 'nombre' => $it['nombre'],
-                'presentacion' => $it['presentacion'] ?? '',
+                'presentacion' => $it['presentacion'],
                 'tipo_venta' => $it['tipo_venta'] ?? 'unidad',
                 'unidades' => $it['unidades'] ?? 1,
                 'cantidad' => (int) $it['cantidad'],
@@ -1245,6 +1254,8 @@ class PuntoDeVenta extends Component
      *
      * Entrada: consulta de inventario unida a lotes.
      * Salida: void (la consulta se filtra en el lugar).
+     *
+     * @param  Builder<Inventario>  $query
      */
     private function excluirLotesCaducados(Builder $query): void
     {
@@ -1263,6 +1274,8 @@ class PuntoDeVenta extends Component
      *
      * Entrada: id de la sucursal y lista de ids de producto vendidos.
      * Salida: suma de inventario con stock > 0 en lotes ya caducados.
+     *
+     * @param  array<int, int>  $productoIds
      */
     private function unidadesCaducadasIgnoradas(int $sucursalId, array $productoIds): int
     {

@@ -287,7 +287,7 @@ class User extends Authenticatable
             return (bool) $excepcion->corte_ciego;
         }
 
-        return (bool) ($this->rol?->corte_ciego ?? false);
+        return (bool) $this->rol()->value('corte_ciego');
     }
 
     /**

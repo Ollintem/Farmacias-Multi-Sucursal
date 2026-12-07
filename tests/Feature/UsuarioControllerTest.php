@@ -294,7 +294,7 @@ it('renderiza el selector option-pick como una lista flotante', function () {
 
     expect($html)
         ->toContain('class="relative"')
-        ->toContain('fixed z-20')
+        ->toContain('fixed z-[70]')
         ->toContain('x-transition.opacity')
         ->toContain('farma-pick-scroll')
         ->not->toContain('class="farma-pick-scroll mt-2"');

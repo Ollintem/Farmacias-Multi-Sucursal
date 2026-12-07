@@ -90,7 +90,9 @@ class LotesController extends Controller
                     'folio' => $lote->folio,
                     'producto' => $nombreProducto,
                     'marca' => $lote->id_proveedor !== null
-                        ? ($lote->proveedor?->nombre_proveedor ?? 'Proveedor no disponible')
+                        ? ($lote->getRelation('proveedor') instanceof Proveedor
+                            ? $lote->getRelation('proveedor')->nombre_proveedor
+                            : 'Proveedor no disponible')
                         : ($lote->id_compra !== null
                             ? $lote->compra?->proveedor?->nombre_proveedor
                             : 'Sin proveedor'),
@@ -184,7 +186,7 @@ class LotesController extends Controller
             'nota.required_if' => 'Explica el motivo de la baja.',
         ]);
 
-        $lote = Lote::findOrFail($data['lote_id']);
+        $lote = Lote::query()->findOrFail((int) $data['lote_id']);
         $porCaja = $lote->unidadesPresentacion();
 
         $unidades = $porCaja === null
@@ -477,7 +479,11 @@ class LotesController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            $disponible = (int) ($fila?->stock_individual ?? 0);
+            $disponible = 0;
+
+            if ($fila !== null) {
+                $disponible = (int) $fila->stock_individual;
+            }
 
             if ($fila === null || $disponible < $cantidad) {
                 throw new \RuntimeException("Stock insuficiente en origen para el lote {$lote->folio}. Disponible: {$disponible} uds, solicitado: {$cantidad} uds.");
