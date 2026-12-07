@@ -52,7 +52,16 @@
                                     <th class="entradas-num">Total</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody wire:loading aria-hidden="true">
+                                @for($i = 0; $i < 5; $i++)
+                                    <tr>
+                                        @foreach(range(1, $columnas) as $columna)
+                                            <td class="px-3 py-2.5"><x-skeleton class="h-4 w-full" /></td>
+                                        @endforeach
+                                    </tr>
+                                @endfor
+                            </tbody>
+                            <tbody wire:loading.remove>
                                 @forelse($ventas as $venta)
                                     <tr wire:key="venta-dia-{{ $venta['id'] }}">
                                         <td class="font-semibold text-slate-800 dark:text-slate-100">{{ $venta['folio'] }}</td>

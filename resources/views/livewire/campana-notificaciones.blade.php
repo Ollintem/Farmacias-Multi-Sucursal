@@ -30,6 +30,19 @@
         </div>
 
         <div class="noti-panel-lista">
+            <div wire:loading aria-hidden="true">
+                @for($i = 0; $i < 4; $i++)
+                    <div class="noti-item">
+                        <x-skeleton class="h-9 w-9 rounded-xl" />
+                        <span class="noti-texto w-full">
+                            <x-skeleton class="h-3.5 w-4/5" />
+                            <x-skeleton class="mt-2 h-3 w-full" />
+                            <x-skeleton class="mt-2 h-2.5 w-1/3" />
+                        </span>
+                    </div>
+                @endfor
+            </div>
+            <div wire:loading.remove>
             @forelse($avisos as $aviso)
                 <button
                     type="button"
@@ -49,6 +62,7 @@
             @empty
                 <p class="noti-vacio">Sin notificaciones. Todo al día.</p>
             @endforelse
+            </div>
         </div>
 
         @if(count($avisos) > 0)

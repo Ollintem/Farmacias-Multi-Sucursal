@@ -257,6 +257,13 @@ test('si el producto no ofrece la presentacion filtrada se abre el selector', fu
     [$sucursal, $caja, $blister] = contextoFiltroPresentacion($this);
     $producto = productoFiltroPresentacion($sucursal, $caja, 'Amoxicilina 500mg', '7509000000001');
 
+    $producto->presentacionesPrecio()->create([
+        'id_presentacion' => presentacionUnidad()->id,
+        'unidades' => 1,
+        'es_principal' => false,
+        'precio_presentacion' => 3.5,
+    ]);
+
     $component = Livewire::test(PuntoDeVenta::class);
 
     $component->set('filtroPresentacion', (string) $blister->id)
@@ -266,7 +273,7 @@ test('si el producto no ofrece la presentacion filtrada se abre el selector', fu
     $component->assertCount('carrito', 0);
 });
 
-test('el badge de stock muestra la presentacion filtrada truncando el decimal', function () {
+test('con una sola presentacion el badge de stock muestra la cantidad en esa presentacion', function () {
     [$sucursal, $caja] = contextoFiltroPresentacion($this);
     $producto = productoFiltroPresentacion($sucursal, $caja, 'Amoxicilina 500mg', '7509000000001');
 
@@ -276,14 +283,85 @@ test('el badge de stock muestra la presentacion filtrada truncando el decimal', 
 
     $component = Livewire::test(PuntoDeVenta::class);
 
-    $this->assertStringContainsString('20 disp.', $component->html());
+    // 20 unidades ÷ 8 por presentación = 2.5 → se muestra 2: truncado,
+    // nunca redondeado hacia arriba.
+    $html = $component->html();
+    $this->assertStringContainsString('2 disp.', $html);
+    $this->assertStringNotContainsString('20 disp.', $html);
 
     $component->set('filtroPresentacion', (string) $caja->id);
 
-    // 20 unidades ÷ 8 por presentación = 2.5 → se muestra 2: truncado,
-    // nunca redondeado hacia arriba.
     $this->assertStringContainsString('2 disp.', $component->html());
-    $this->assertStringNotContainsString('20 disp.', $component->html());
+});
+
+test('con varias presentaciones el badge solo indica que hay disponibilidad', function () {
+    [$sucursal, $caja, $blister] = contextoFiltroPresentacion($this);
+    $producto = productoFiltroPresentacion($sucursal, $caja, 'Amoxicilina 500mg', '7509000000001');
+
+    $producto->presentacionesPrecio()->create([
+        'id_presentacion' => $blister->id,
+        'unidades' => 5,
+        'es_principal' => false,
+        'precio_presentacion' => 12.5,
+    ]);
+
+    $component = Livewire::test(PuntoDeVenta::class);
+
+    $html = $component->html();
+    $this->assertStringContainsString('disponibles', $html);
+    $this->assertStringContainsString('Caja, Blister...', $html);
+    $this->assertStringNotContainsString('20 disp.', $html);
+
+    $component->set('filtroPresentacion', (string) $caja->id);
+
+    $this->assertStringContainsString('2 disp.', $component->html());
+    $this->assertStringNotContainsString('disponibles', $component->html());
+});
+
+test('con varias presentaciones sin una principal completa no se anuncia disponible', function () {
+    [$sucursal, $caja, $blister] = contextoFiltroPresentacion($this);
+    $producto = productoFiltroPresentacion($sucursal, $caja, 'Amoxicilina 500mg', '7509000000010');
+
+    $producto->presentacionesPrecio()->create([
+        'id_presentacion' => $blister->id,
+        'unidades' => 5,
+        'es_principal' => false,
+        'precio_presentacion' => 12.5,
+    ]);
+
+    // Solo quedan 5 unidades sueltas: no alcanza para una caja de 10.
+    Inventario::where('id_lote', Lote::where('id_producto', $producto->id)->value('id'))
+        ->update(['stock_individual' => 5]);
+
+    $html = Livewire::test(PuntoDeVenta::class)->html();
+
+    $this->assertStringNotContainsString('disponibles', $html);
+    $this->assertStringContainsString('Agotado', $html);
+    $this->assertStringContainsString('bg-red-50', $html);
+});
+
+test('con varias presentaciones y principal unidad se cuentan las unidades sueltas', function () {
+    [$sucursal, $caja] = contextoFiltroPresentacion($this);
+    $producto = productoFiltroPresentacion($sucursal, $caja, 'Amoxicilina 500mg', '7509000000011');
+
+    $producto->presentacionesPrecio()
+        ->where('id_presentacion', $caja->id)
+        ->update(['es_principal' => false]);
+
+    $producto->presentacionesPrecio()->create([
+        'id_presentacion' => presentacionUnidad()->id,
+        'unidades' => 1,
+        'es_principal' => true,
+        'precio_presentacion' => 2.5,
+    ]);
+
+    Inventario::where('id_lote', Lote::where('id_producto', $producto->id)->value('id'))
+        ->update(['stock_individual' => 5]);
+
+    $html = Livewire::test(PuntoDeVenta::class)->html();
+
+    $this->assertStringContainsString('disponibles', $html);
+    $this->assertStringNotContainsString('Agotado', $html);
 });
 
 test('la tarjeta muestra el precio de la presentacion filtrada y su nombre en el chip', function () {
@@ -299,9 +377,9 @@ test('la tarjeta muestra el precio de la presentacion filtrada y su nombre en el
 
     $component = Livewire::test(PuntoDeVenta::class);
 
-    // Sin filtro: precio más barato entre presentaciones y chip de la principal.
+    // Sin filtro: precio más barato entre presentaciones y lista de presentaciones.
     $this->assertStringContainsString('Desde $12.50', $component->html());
-    $this->assertStringContainsString('Caja · 10 uds', $component->html());
+    $this->assertStringContainsString('Caja, Blister...', $component->html());
 
     // Con filtro Blister: precio exacto de esa presentación y su nombre real.
     $component->set('filtroPresentacion', (string) $blister->id);

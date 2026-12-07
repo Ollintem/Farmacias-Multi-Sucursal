@@ -14,6 +14,7 @@ use App\Models\Sucursal;
 use App\Models\TipoAlerta;
 use App\Models\Venta;
 use App\Services\InventarioService;
+use App\Support\StockGlobal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,7 @@ use Livewire\Component;
  * @property-read float $cambio
  * @property-read float $pagado
  * @property-read bool $puedeConfirmar
+ * @property-read list<array<string, mixed>> $stockGlobal
  */
 #[Layout('layouts.app')]
 #[Title('Punto de venta')]
@@ -96,6 +98,11 @@ class PuntoDeVenta extends Component
     // Cajas selladas y unidades sueltas del producto en la sucursal activa.
     public ?array $selectorEstadoCajas = null;
 
+    // Modal «Stock global»: stock real de todas las sucursales (solo lectura).
+    public bool $abrirStockGlobal = false;
+
+    public string $buscarStockGlobal = '';
+
     // Receta modal (controlled meds)
     public bool $mostrandoReceta = false;
 
@@ -148,6 +155,17 @@ class PuntoDeVenta extends Component
     public function getPresentacionesProperty(): EloquentCollection
     {
         return PresentacionProducto::orderBy('presentacion')->get();
+    }
+
+    /**
+     * Filas del modal «Stock global»: stock real de todas las sucursales
+     * activas, filtrado por el término de búsqueda actual.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getStockGlobalProperty(): array
+    {
+        return StockGlobal::buscar($this->buscarStockGlobal);
     }
 
     public function getConfigBancariaProperty(): ConfiguracionBancaria
@@ -411,14 +429,39 @@ class PuntoDeVenta extends Component
     public function agregarAlCarrito(int $productoId): void
     {
         $producto = Producto::with('presentacionesPrecio.presentacion')->findOrFail($productoId);
+        $presentaciones = $producto->presentacionesPrecio;
 
-        // Un producto unitario (su única presentación es «unidad») se agrega
-        // directo. Con cualquier otra presentación el selector decide la vía.
-        $otrasPresentaciones = $producto->presentacionesPrecio->filter(
-            fn ($presentacion): bool => strcasecmp($presentacion->presentacion?->presentacion ?? '', 'Unidad') !== 0
-        );
+        // Con una sola presentación no tiene sentido preguntar: se agrega
+        // directo en esa presentación (caja, blíster, unidad...).
+        if ($presentaciones->count() === 1) {
+            $relacion = $presentaciones->first();
 
-        if ($otrasPresentaciones->isNotEmpty()) {
+            if (strcasecmp($relacion->presentacion?->presentacion ?? '', 'Unidad') === 0) {
+                if ($producto->es_controlado) {
+                    $this->recetaPresentacionId = null;
+                    $this->abrirReceta($productoId);
+
+                    return;
+                }
+
+                $this->agregarUnidadAlCarrito($productoId);
+
+                return;
+            }
+
+            if ($producto->es_controlado) {
+                $this->recetaPresentacionId = $relacion->id;
+                $this->abrirReceta($productoId);
+
+                return;
+            }
+
+            $this->agregarItemPresentacion($productoId, $relacion->id);
+
+            return;
+        }
+
+        if ($presentaciones->isNotEmpty()) {
             // Con una presentación filtrada en el header no se pregunta: se
             // agrega directo en esa presentación. El selector es solo de «Todos».
             if ($this->agregarEnPresentacionFiltrada($producto)) {
@@ -524,9 +567,10 @@ class PuntoDeVenta extends Component
                     'precio' => $precioUnidad,
                     'cantidad' => 1,
                     'stock' => $disponible,
-                    'presentacion' => '',
+                    'presentacion' => 'Unidad',
                     'es_controlado' => $producto->es_controlado,
                     'tipo_venta' => 'unidad',
+                    'unidades' => 1,
                 ];
 
                 if ($receta !== null) {
@@ -573,6 +617,22 @@ class PuntoDeVenta extends Component
         $this->selectorPrecioUnidad = null;
         $this->selectorEstadoCajas = null;
         $this->selectorPresentaciones = [];
+    }
+
+    // ─── Stock global (solo lectura, todas las sucursales) ──
+
+    public function toggleStockGlobal(): void
+    {
+        $this->abrirStockGlobal = ! $this->abrirStockGlobal;
+
+        if ($this->abrirStockGlobal) {
+            $this->buscarStockGlobal = '';
+        }
+    }
+
+    public function cerrarStockGlobal(): void
+    {
+        $this->abrirStockGlobal = false;
     }
 
     public function elegirPresentacion(int $presentacionPrecioId): void
@@ -1293,6 +1353,7 @@ class PuntoDeVenta extends Component
         return view('livewire.punto-de-venta', [
             'productos' => $this->productos,
             'presentaciones' => $this->presentaciones,
+            'stockGlobal' => $this->stockGlobal,
             'cantidadArticulos' => $this->cantidadArticulos,
             'cantidadProductos' => $this->cantidadProductos,
             'subTotal' => $this->subTotal,

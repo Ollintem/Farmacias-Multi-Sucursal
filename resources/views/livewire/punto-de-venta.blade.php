@@ -1,6 +1,6 @@
 <div
     class="module-page pos-page noti-page relative isolate !overflow-hidden scrollbar-hide"
-    x-data="{ successFolio: null, avisoCaducado: 0, avisoError: '' }"
+    x-data="{ successFolio: null, avisoCaducado: 0, avisoError: '', colaAgregar: Promise.resolve() }"
     @venta-completada.window="successFolio = $event.detail.folio; setTimeout(() => successFolio = null, 4000)"
     @stock-caducado-ignorado.window="avisoCaducado = $event.detail.unidades; setTimeout(() => avisoCaducado = 0, 4000)"
     @pos-error.window="avisoError = $event.detail.mensaje; setTimeout(() => avisoError = '', 5000)"
@@ -223,6 +223,16 @@
                         </button>
                     </div>
                 </div>
+                {{-- Stock global: en la esquina superior derecha de las presentaciones --}}
+                <button
+                    type="button"
+                    wire:click="toggleStockGlobal"
+                    class="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#0a5f56] bg-[#0e9384] px-4 py-2 text-sm font-bold text-white shadow-md shadow-teal-900/15 transition hover:border-[#08463f] hover:bg-[#0c7569] active:scale-[0.98] dark:border-emerald-400 dark:bg-emerald-500 dark:text-[#052e2b] dark:hover:bg-emerald-400"
+                    title="Consultar stock en todas las sucursales"
+                >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                    Stock global
+                </button>
             </div>
             <div class="flex shrink-0 items-center justify-between border-b border-white/50 bg-white/50 backdrop-blur-sm supports-[backdrop-filter]:bg-white/40 px-4 py-2 dark:border-white/10 dark:bg-slate-800/40">
                 <h2 class="text-sm font-bold tracking-tight text-slate-700 dark:text-slate-100">Catálogo ordenado</h2>
@@ -231,7 +241,18 @@
                     {{ $productos->count() }} {{ Str::plural('producto', $productos->count()) }}
                 </span>
             </div>
-            <div class="flex-1 overflow-y-auto overscroll-contain scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-600">
+            <div class="relative flex-1 overflow-y-auto overscroll-contain scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-600">
+            <div
+                wire:loading
+                wire:target="busqueda"
+                class="pointer-events-none absolute inset-0 z-20 grid grid-cols-1 content-start gap-4 overflow-hidden bg-white/95 p-4 backdrop-blur-sm dark:bg-slate-900/95 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1700px]:grid-cols-5"
+                aria-hidden="true"
+            >
+                @for($i = 0; $i < 8; $i++)
+                    <x-skeleton-card />
+                @endfor
+            </div>
+            <div>
             @if($productos->isEmpty())
                 <div class="flex flex-col items-center justify-center px-4 py-16 text-center">
                     <span class="grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-2xl text-slate-400 dark:bg-slate-700 dark:text-slate-400">Rx</span>
@@ -242,7 +263,42 @@
                 <div class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1700px]:grid-cols-5">
                     @foreach($productos as $producto)
                         @php
-                            $stockMostrado = $producto->stock_presentacion ?? $producto->stock_sucursal;
+                            $presentacionesProducto = $producto->presentacionesOrdenadas();
+                            $cantidadPresentaciones = $presentacionesProducto->count();
+                            $principalPos = $producto->presentacionPrincipalDe($presentacionesProducto);
+                            $relacionFiltrada = $filtroPresentacion !== ''
+                                ? $presentacionesProducto->firstWhere('id_presentacion', (int) $filtroPresentacion)
+                                : null;
+                            $relacionVisible = $relacionFiltrada ?? $principalPos;
+
+                            // En «Todos» con varias presentaciones solo se indica que hay
+                            // existencias; con una sola se muestra la cantidad en esa
+                            // presentación (cajas, blísters...) y no en unidades sueltas.
+                            // En ambos casos la base es la presentación visible: la
+                            // principal o la filtrada. Así, si la principal es caja y
+                            // solo quedan unidades sueltas que no completan una, no se
+                            // anuncia como disponible.
+                            $listaPresentaciones = $filtroPresentacion === '' && $cantidadPresentaciones > 1;
+
+                            $unidadesPresentacion = max(1, (int) ($relacionVisible?->unidades ?? 1));
+                            $stockMostrado = (int) floor($producto->stock_sucursal / $unidadesPresentacion);
+
+                            $stockEtiqueta = $listaPresentaciones
+                                ? ($stockMostrado > 0 ? 'disponibles' : 'Agotado')
+                                : $stockMostrado.' disp.';
+
+                            $etiquetaPresentacion = null;
+                            if ($listaPresentaciones) {
+                                $nombres = $presentacionesProducto
+                                    ->take(2)
+                                    ->map(fn ($presentacion) => ucfirst($presentacion->presentacion?->presentacion ?? ''))
+                                    ->filter()
+                                    ->implode(', ');
+                                $etiquetaPresentacion = $nombres !== '' ? $nombres.'...' : null;
+                            } elseif ($relacionVisible) {
+                                $etiquetaPresentacion = ucfirst($relacionVisible->presentacion?->presentacion ?? 'presentación')
+                                    .' · '.(int) $relacionVisible->unidades.' uds';
+                            }
                         @endphp
                         <div wire:key="producto-{{ $producto->id }}" style="animation-delay: {{ $loop->index * 35 }}ms" class="pos-card-animate group relative flex flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/85 backdrop-blur-sm supports-[backdrop-filter]:bg-white/80 transition-all duration-300 ease-out will-change-transform hover:-translate-y-1 hover:scale-[1.01] hover:border-teal-500/40 hover:shadow-xl hover:shadow-teal-900/10 active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:transform-none dark:border-white/10 dark:bg-slate-800/70 dark:backdrop-blur dark:hover:border-emerald-500/50">
                             @if($producto->es_controlado)
@@ -264,14 +320,6 @@
                                 </h3>
 
                                 @php
-                                    $principalPos = $producto->presentacionPrincipalDe();
-                                    $relacionFiltrada = $filtroPresentacion !== ''
-                                        ? $producto->presentacionesPrecio->firstWhere('id_presentacion', (int) $filtroPresentacion)
-                                        : null;
-                                    // Con filtro activo se muestra la presentación elegida (si el
-                                    // producto la ofrece); sin filtro, la principal.
-                                    $relacionVisible = $relacionFiltrada ?? $principalPos;
-
                                     // Precio de la tarjeta: con filtro, el de esa presentación;
                                     // sin filtro, «Desde $X» con el más barato de sus presentaciones.
                                     $precioMostrar = null;
@@ -292,9 +340,9 @@
                                         }
                                     }
                                 @endphp
-                                @if($relacionVisible)
-                                    <span class="inline-flex w-fit items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-500">
-                                        {{ ucfirst($relacionVisible->presentacion?->presentacion ?? 'presentación') }} · {{ (int) $relacionVisible->unidades }} uds
+                                @if($etiquetaPresentacion !== null)
+                                    <span class="inline-flex w-fit items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:ring-slate-500" title="{{ $cantidadPresentaciones > 1 ? $presentacionesProducto->map(fn ($presentacion) => ucfirst($presentacion->presentacion?->presentacion ?? ''))->implode(', ') : '' }}">
+                                        {{ $etiquetaPresentacion }}
                                     </span>
                                 @else
                                     <span class="text-xs font-medium text-slate-400 dark:text-slate-400">Sin presentación</span>
@@ -311,7 +359,7 @@
                                         @endif
 
                                         <button
-                                            wire:click="agregarAlCarrito({{ $producto->id }})"
+                                            x-on:click="colaAgregar = colaAgregar.then(() => $wire.agregarAlCarrito({{ $producto->id }})).catch(() => {})"
                                             @disabled($producto->stock_sucursal <= 0)
                                             class="theme-button theme-button-primary !h-8 !w-8 !min-h-0 !p-0 !rounded-full shrink-0 transition-transform duration-200 ease-out hover:scale-110 hover:shadow-md active:scale-90 disabled:hover:scale-100 disabled:opacity-50"
                                             @if($producto->solo_caducado)
@@ -333,7 +381,7 @@
 
                                     <span class="inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold ring-1 {{ $stockMostrado <= 0 ? 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/20' : ($stockMostrado <= 15 ? 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20' : 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20') }}">
                                         <span class="h-1.5 w-1.5 rounded-full {{ $stockMostrado <= 0 ? 'bg-red-500' : ($stockMostrado <= 15 ? 'bg-amber-500' : 'bg-emerald-500') }}"></span>
-                                        {{ $stockMostrado }} disp.
+                                        {{ $stockEtiqueta }}
                                     </span>
                                 </div>
                             </div>
@@ -341,6 +389,7 @@
                     @endforeach
                 </div>
             @endif
+            </div>
             </div>
         </div>
 
@@ -385,8 +434,8 @@
                                         @if($item['presentacion'])
                                             <p class="text-xs text-slate-500 dark:text-slate-300">
                                                 {{ ucfirst($item['presentacion']) }}
-                                                @if(($item['tipo_venta'] ?? 'unidad') === 'presentacion')
-                                                    &middot; {{ $item['unidades'] ?? 1 }} und
+                                                @if(! empty($item['unidades']))
+                                                    &middot; {{ $item['unidades'] }} und
                                                 @endif
                                             </p>
                                         @endif
@@ -630,8 +679,8 @@
                                             @if($item['presentacion'])
                                                 <p class="text-xs text-slate-500 dark:text-slate-300">
                                                     {{ ucfirst($item['presentacion']) }}
-                                                    @if(($item['tipo_venta'] ?? 'unidad') === 'presentacion')
-                                                        &middot; {{ $item['unidades'] ?? 1 }} und
+                                                    @if(! empty($item['unidades']))
+                                                        &middot; {{ $item['unidades'] }} und
                                                     @endif
                                                 </p>
                                             @endif
@@ -1687,6 +1736,106 @@
                 </div>
             </div>
         </div>
+        </template>
+    @endif
+
+    {{-- ═══════════════════════════════════════════════════════════ --}}
+    {{-- Modal Stock global (solo lectura, todas las sucursales)    --}}
+    {{-- ═══════════════════════════════════════════════════════════ --}}
+    @if($abrirStockGlobal)
+        <template x-teleport="body">
+            <div class="fixed inset-0 z-[70] flex items-center justify-center p-4" @keydown.escape.window="$wire.cerrarStockGlobal()">
+                <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" wire:click="cerrarStockGlobal"></div>
+
+                <div class="relative flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
+                    <div class="flex items-center justify-between border-b border-[#0a5f56] bg-[#0e9384] px-6 py-4 dark:border-emerald-400 dark:bg-emerald-500">
+                        <div class="flex items-center gap-2 text-white dark:text-[#052e2b]">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+                            <h3 class="text-base font-bold">Stock global</h3>
+                        </div>
+                        <button type="button" wire:click="cerrarStockGlobal" aria-label="Cerrar" class="rounded-lg p-1.5 text-white/80 transition hover:bg-white/15 hover:text-white dark:text-[#052e2b]/80 dark:hover:bg-black/10 dark:hover:text-[#052e2b]">
+                            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="border-b border-slate-200 px-6 py-4 dark:border-slate-700">
+                        <div class="relative">
+                            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            <input
+                                type="text"
+                                wire:model.live.debounce.300ms="buscarStockGlobal"
+                                placeholder="Buscar por nombre, código de barras, categoría o sucursal"
+                                class="w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-11 pr-3 text-sm text-slate-800 placeholder-slate-400 outline-none transition focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500"
+                            >
+                        </div>
+                        @php($sucursalesEncontradas = count(array_unique(array_column($stockGlobal, 'sucursal_id'))))
+                        <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                            {{ count($stockGlobal) }} {{ count($stockGlobal) === 1 ? 'resultado' : 'resultados' }} · {{ $sucursalesEncontradas }} {{ $sucursalesEncontradas === 1 ? 'sucursal' : 'sucursales' }}
+                        </p>
+                    </div>
+
+                    <div class="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+                        <div wire:loading wire:target="buscarStockGlobal" aria-hidden="true">
+                            @for($i = 0; $i < 5; $i++)
+                                <div class="flex items-center gap-3 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
+                                    <x-skeleton class="h-10 w-10 rounded-xl" />
+                                    <div class="min-w-0 flex-1 space-y-2">
+                                        <x-skeleton class="h-4 w-2/5" />
+                                        <x-skeleton class="h-3 w-3/5" />
+                                    </div>
+                                    <x-skeleton class="h-6 w-24 rounded-full" />
+                                </div>
+                            @endfor
+                        </div>
+                        <div wire:loading.remove wire:target="buscarStockGlobal">
+                        @if(empty($stockGlobal))
+                            <p class="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+                                @if($buscarStockGlobal !== '')
+                                    Sin resultados para «{{ $buscarStockGlobal }}».
+                                @else
+                                    No hay stock registrado en las sucursales activas.
+                                @endif
+                            </p>
+                        @else
+                            <table class="w-full text-left text-sm">
+                                <thead class="sticky top-0 bg-white text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">
+                                    <tr>
+                                        <th class="border-b border-slate-200 px-3 py-2 font-semibold dark:border-slate-700">Medicamento</th>
+                                        <th class="border-b border-slate-200 px-3 py-2 font-semibold dark:border-slate-700">Stock disponible</th>
+                                        <th class="border-b border-slate-200 px-3 py-2 font-semibold dark:border-slate-700">Sucursal</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                                    @foreach($stockGlobal as $fila)
+                                        <tr class="transition hover:bg-slate-50 dark:hover:bg-slate-800/60">
+                                            <td class="px-3 py-2.5">
+                                                <p class="font-semibold text-slate-800 dark:text-slate-100">{{ $fila['nombre'] }}</p>
+                                                <p class="text-xs text-slate-400 dark:text-slate-500">{{ $fila['codigo_barras'] }} · {{ $fila['categoria'] }}</p>
+                                            </td>
+                                            <td class="px-3 py-2.5">
+                                                @if($fila['linea_dos'] !== null)
+                                                    <span class="font-semibold text-slate-800 dark:text-slate-100">{{ $fila['linea_uno'] }} </span>
+                                                    <span class="mt-0.5 block text-xs text-slate-400 dark:text-slate-500">y {{ $fila['linea_dos'] }}</span>
+                                                @else
+                                                    <span class="{{ $fila['stock'] > 0 ? 'font-semibold text-slate-800 dark:text-slate-100' : 'text-slate-400 dark:text-slate-500' }}">{{ $fila['linea_uno'] }}</span>
+                                                @endif
+                                            </td>
+                                            <td class="px-3 py-2.5">
+                                                <span class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300">{{ $fila['sucursal'] }}</span>
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        @endif
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-200 px-6 py-3 dark:border-slate-700">
+                        <button type="button" wire:click="cerrarStockGlobal" class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Cerrar</button>
+                    </div>
+                </div>
+            </div>
         </template>
     @endif
 </div>

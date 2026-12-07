@@ -75,8 +75,8 @@ function registrarLotePos(Producto $producto, Sucursal $sucursal, int $unidades,
     return $lote;
 }
 
-test('un producto sin precio unitario abre el selector de presentaciones', function () {
-    [, , $caja] = crearContextoPos($this);
+test('un producto con una sola presentacion se agrega directo sin abrir el selector', function () {
+    [$sucursal, , $caja] = crearContextoPos($this);
 
     $producto = Producto::create([
         'codigo_barras' => '7500000000001',
@@ -93,15 +93,17 @@ test('un producto sin precio unitario abre el selector de presentaciones', funct
         'precio_presentacion' => 85.0,
     ]);
 
+    registrarLotePos($producto, $sucursal, 30);
+
     $component = Livewire::test(PuntoDeVenta::class);
 
     $component->call('agregarAlCarrito', $producto->id);
 
-    $component->assertSet('selectorProductoId', $producto->id);
-    $component->assertSet('selectorNombreProducto', 'Amoxicilina 500mg');
-    $component->assertSet('selectorPresentaciones.0.unidades', 10);
-    $component->assertSet('selectorPresentaciones.0.precio', 85.0);
-    $component->assertSet('carrito', []);
+    $component->assertSet('selectorProductoId', null);
+    $component->assertSet('carrito.0.tipo_venta', 'presentacion');
+    $component->assertSet('carrito.0.presentacion', 'Caja');
+    $component->assertSet('carrito.0.unidades', 10);
+    $component->assertSet('carrito.0.cantidad', 1);
 });
 
 test('elegir presentacion agrega el item al carrito con su precio', function () {
@@ -267,11 +269,11 @@ test('el producto divisible abre el selector y ofrece caja o unidad', function (
     $component->assertSet('carrito.0.tipo_venta', 'unidad');
     $component->assertSet('carrito.0.precio', 2.5);
     $component->assertSet('carrito.0.cantidad', 1);
-    $component->assertSet('carrito.0.presentacion', '');
+    $component->assertSet('carrito.0.presentacion', 'Unidad');
 });
 
-test('el producto que solo se vende en caja no ofrece la unidad en el selector', function () {
-    [, , $caja] = crearContextoPos($this);
+test('el producto que solo se vende en caja se agrega directo en caja', function () {
+    [$sucursal, , $caja] = crearContextoPos($this);
 
     $producto = Producto::create([
         'codigo_barras' => '7500000000007',
@@ -288,13 +290,16 @@ test('el producto que solo se vende en caja no ofrece la unidad en el selector',
         'precio_presentacion' => 85.0,
     ]);
 
+    registrarLotePos($producto, $sucursal, 30);
+
     $component = Livewire::test(PuntoDeVenta::class);
 
     $component->call('agregarAlCarrito', $producto->id);
 
-    $component->assertSet('selectorProductoId', $producto->id);
-    $component->assertSet('selectorPrecioUnidad', null);
-    $component->assertSet('carrito', []);
+    $component->assertSet('selectorProductoId', null);
+    $component->assertSet('carrito.0.tipo_venta', 'presentacion');
+    $component->assertSet('carrito.0.presentacion', 'Caja');
+    $component->assertSet('carrito.0.unidades', 10);
     $this->assertStringNotContainsString('elegirUnidad()', $component->html());
 });
 
@@ -373,7 +378,7 @@ test('la presentacion que no cabe en el stock aparece deshabilitada en el select
 
     $component = Livewire::test(PuntoDeVenta::class);
 
-    $component->call('agregarAlCarrito', $producto->id);
+    $component->call('abrirSelector', $producto->id);
 
     $component->assertSet('selectorPresentaciones.0.maximo', 0);
     $this->assertStringContainsString('Stock insuficiente', $component->html());
