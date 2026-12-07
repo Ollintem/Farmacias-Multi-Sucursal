@@ -20,6 +20,7 @@
                         <tr>
                             <th>Folio</th>
                             <th>Movimiento</th>
+                            <th>Detalles</th>
                             <th>Fecha</th>
                             <th>Estado</th>
                             <th class="text-right">Acción</th>
@@ -37,6 +38,19 @@
                                     </div>
                                     <span class="entradas-ruta-meta">Solicitado por {{ $solicitado['solicitado_por'] }}</span>
                                 </td>
+                                <td>
+                                    @php($detalles = collect($solicitado['detalles'] ?? []))
+                                    <div class="space-y-1">
+                                        @forelse($detalles as $detalle)
+                                            <div class="leading-tight">
+                                                <span class="block text-xs font-semibold text-slate-800 dark:text-slate-200">{{ $detalle['producto'] }}</span>
+                                                <span class="entradas-ruta-meta">Lote {{ $detalle['lote'] }} · {{ $detalle['cantidad'] }} uds.</span>
+                                            </div>
+                                        @empty
+                                            <span class="entradas-mudo">—</span>
+                                        @endforelse
+                                    </div>
+                                </td>
                                 <td class="entradas-fecha">{{ $solicitado['fecha'] }}</td>
                                 <td><span class="status-badge {{ $solicitado['estado_class'] }}">{{ $solicitado['estado'] }}</span></td>
                                 <td class="text-right">
@@ -53,7 +67,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5"><div class="entradas-vacio"><p class="entradas-vacio-titulo">Sin traspasos solicitados</p><p class="theme-subtle text-sm">Esta sucursal no ha solicitado traspasos.</p></div></td></tr>
+                            <tr><td colspan="6"><div class="entradas-vacio"><p class="entradas-vacio-titulo">Sin traspasos solicitados</p><p class="theme-subtle text-sm">Esta sucursal no ha solicitado traspasos.</p></div></td></tr>
                         @endforelse
                     </tbody>
                 </table>

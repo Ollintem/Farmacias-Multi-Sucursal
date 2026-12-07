@@ -336,6 +336,15 @@
                                                 $colorBar = $pct >= 80 ? 'bg-emerald-500' : ($pct >= 50 ? 'bg-[#0e9384]' : ($pct >= 25 ? 'bg-amber-500' : 'bg-red-500'));
                                                 $colorText = $pct >= 80 ? 'text-emerald-700 dark:text-emerald-300' : ($pct >= 50 ? 'text-[#0c7569] dark:text-emerald-300' : ($pct >= 25 ? 'text-amber-700 dark:text-amber-300' : 'text-red-600 dark:text-red-300'));
                                             @endphp
+                                            @if($usuario->esSuperAdmin())
+                                                <span class="inline-flex cursor-not-allowed flex-col items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 opacity-60 dark:border-slate-700 dark:bg-slate-800/60" title="El SuperAdmin tiene todos los permisos">
+                                                    <span class="text-xs font-black {{ $colorText }}">{{ $pct }}%</span>
+                                                    <span class="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                                                        <span class="block h-full rounded-full {{ $colorBar }}" style="width: {{ $pct }}%"></span>
+                                                    </span>
+                                                    <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{{ $activos }}/{{ $total }}</span>
+                                                </span>
+                                            @else
                                             <a href="{{ route('usuarios.permisos', $usuario) }}" class="group inline-flex flex-col items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm transition hover:border-[#0e9384]/30 hover:bg-teal-50/60 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700/60" title="Ver permisos de {{ $usuario->nombre }} — {{ $activos }}/{{ $total }} ({{ $pct }}%)">
                                                 <span class="text-xs font-black {{ $colorText }}">{{ $pct }}%</span>
                                                 <span class="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
@@ -343,6 +352,7 @@
                                                 </span>
                                                 <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">{{ $activos }}/{{ $total }}</span>
                                             </a>
+                                            @endif
                                         </td>
                                         <td class="text-right">
                                             <div class="flex items-center justify-end gap-3">

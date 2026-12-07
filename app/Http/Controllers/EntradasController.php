@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Compra;
+use App\Models\DetalleTraspaso;
 use App\Models\Sucursal;
 use App\Models\Traspaso;
 use Carbon\Carbon;
@@ -169,7 +170,7 @@ class EntradasController extends Controller
     private function consultaTraspasos(string $busqueda): Builder
     {
         return Traspaso::query()
-            ->with(['sucursalOrigen', 'sucursalDestino', 'detalles', 'solicitadoPor'])
+            ->with(['sucursalOrigen', 'sucursalDestino', 'detalles.lote.producto', 'solicitadoPor'])
             ->when($busqueda !== '', function (Builder $query) use ($busqueda): void {
                 $query->where(function (Builder $subQuery) use ($busqueda): void {
                     $subQuery->where('estado', 'like', "%{$busqueda}%")
@@ -201,6 +202,14 @@ class EntradasController extends Controller
             'destino' => $destino,
             'solicitado_por' => $traspaso->solicitadoPor->name,
             'unidades' => (int) $traspaso->detalles->sum('cantidad'),
+            'detalles' => $traspaso->detalles
+                ->map(fn (DetalleTraspaso $detalle): array => [
+                    'producto' => $detalle->lote?->producto?->nombre_producto ?? 'Lote',
+                    'lote' => $detalle->lote?->folio ?? '—',
+                    'cantidad' => (int) $detalle->cantidad,
+                ])
+                ->values()
+                ->all(),
             'fecha' => $traspaso->creado_en->format('Y-m-d'),
             'orden_fecha' => $traspaso->creado_en->getTimestamp(),
             'estado' => ucfirst((string) $traspaso->estado),
