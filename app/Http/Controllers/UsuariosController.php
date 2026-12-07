@@ -238,7 +238,7 @@ class UsuariosController extends Controller
             ['corte_ciego' => $request->boolean('corte_ciego')],
         );
 
-        return redirect()->route('usuarios.index', $usuario)->with('success', 'Permisos actualizados correctamente.');
+        return redirect()->route('usuarios.permisos', $usuario)->with('success', 'Permisos actualizados correctamente.');
     }
 
     /**
@@ -367,7 +367,7 @@ class UsuariosController extends Controller
         }
 
         $corteCiego = CorteCiego::where('id_usuarios', $usuario->id)->first();
-        $corteCiegoActivo = $corteCiego?->corte_ciego ?? (bool) $usuario->rol?->corte_ciego;
+        $corteCiegoActivo = (bool) (data_get($corteCiego, 'corte_ciego') ?? data_get($usuario->rol, 'corte_ciego') ?? false);
 
         return compact('roles', 'sucursales', 'modulos', 'permisosActivos', 'permisosAgrupados', 'permisosPersonalizados', 'corteCiegoActivo');
     }
@@ -410,7 +410,7 @@ class UsuariosController extends Controller
             $this->sincronizarPermisosUsuario($usuario, $permisosInput);
         }
 
-        return redirect()->route('usuarios.index', $usuario)->with('success', 'Usuario actualizado correctamente.');
+        return redirect()->route('usuarios.edit', $usuario)->with('success', 'Usuario actualizado correctamente.');
     }
 
     public function delete(User $usuario): RedirectResponse

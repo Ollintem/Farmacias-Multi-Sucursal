@@ -41,7 +41,7 @@ class TopbarResumen extends Component
         }
 
         $user = auth()->user();
-        if (! $user || ! ($user->puedeVerModulo('Alertas') ?? false)) {
+        if (! $user || ! $user->puedeVerModulo('Alertas')) {
             return;
         }
 

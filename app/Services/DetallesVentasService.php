@@ -36,12 +36,13 @@ class DetallesVentasService
 
         $productos = $venta->detalles
             ->map(function (ProductoVenta $detalle): array {
-                $producto = $detalle->productoRelacion;
+                $producto = $detalle->getRelation('productoRelacion');
+                $producto = $producto instanceof Producto ? $producto : null;
                 $cantidad = (int) $detalle->cantidad;
                 $precioUnitario = (float) $detalle->precio_unidad;
 
                 return [
-                    'producto' => $producto?->nombre_producto ?? 'Producto no disponible',
+                    'producto' => $producto === null ? 'Producto no disponible' : $producto->nombre_producto,
                     'presentacion' => $this->resolverPresentacion($producto, $precioUnitario),
                     'cantidad' => $cantidad,
                     'precio_unitario' => $precioUnitario,
@@ -58,7 +59,7 @@ class DetallesVentasService
                 'id' => (int) $venta->id,
                 'id_sucursal' => (int) $venta->id_sucursal,
                 'folio' => (string) $venta->folio,
-                'fecha' => $venta->creado_en?->format('d/m/Y H:i'),
+                'fecha' => $venta->creado_en->format('d/m/Y H:i'),
                 'total' => (float) $venta->total,
             ],
             'productos' => $productos,
@@ -81,8 +82,8 @@ class DetallesVentasService
             fn (ProductoPresentacion $presentacion): bool => abs((float) $presentacion->precio_presentacion - $precioUnitario) < 0.005
         );
 
-        $nombre = $relacion?->presentacion?->presentacion
-            ?? $producto->presentacionPrincipalDe()?->presentacion?->presentacion;
+        $nombre = $relacion?->presentacion->presentacion
+            ?? $producto->presentacionPrincipalDe()?->presentacion->presentacion;
 
         return filled($nombre) ? (string) $nombre : '—';
     }

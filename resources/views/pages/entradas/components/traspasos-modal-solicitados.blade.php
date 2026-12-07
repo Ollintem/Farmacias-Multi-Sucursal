@@ -52,7 +52,10 @@
                                     </div>
                                 </td>
                                 <td class="entradas-fecha">{{ $solicitado['fecha'] }}</td>
-                                <td><span class="status-badge {{ $solicitado['estado_class'] }}">{{ $solicitado['estado'] }}</span></td>
+                                <td>
+                                    @php($estadoVariante = ['vigente' => 'success', 'warning' => 'warning', 'danger' => 'info', 'expired' => 'danger'][$solicitado['estado_class']] ?? 'neutral')
+                                    <x-ui.status-pill :variant="$estadoVariante" :label="$solicitado['estado']" />
+                                </td>
                                 <td class="text-right">
                                     @if($solicitado['pendiente'])
                                         <div class="flex items-center justify-end gap-2">

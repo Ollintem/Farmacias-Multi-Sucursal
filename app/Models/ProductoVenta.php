@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $producto
  * @property int $cantidad
  * @property string $precio_unidad
- * @property-read Venta $ventaRelacion
- * @property-read Producto $productoRelacion
+ * @property-read Venta|null $ventaRelacion
+ * @property-read Producto|null $productoRelacion
  */
 class ProductoVenta extends Model
 {

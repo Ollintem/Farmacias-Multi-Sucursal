@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -25,9 +27,33 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->configureAuthentication();
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+    }
+
+    /**
+     * Autentica solo usuarios activos y con credenciales válidas.
+     *
+     * El inicio de sesión personalizado usa la misma regla que Fortify para
+     * que un usuario inhabilitado no pueda entrar por ninguna de las dos rutas.
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(function (Request $request): ?User {
+            $user = User::query()
+                ->where('email', $request->input(Fortify::username()))
+                ->first();
+
+            if (! $user || ! $user->es_activo) {
+                return null;
+            }
+
+            return Hash::check((string) $request->input('password'), $user->password)
+                ? $user
+                : null;
+        });
     }
 
     /**
@@ -44,8 +70,14 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::loginView(fn () => view('pages::auth.login'));
-        Fortify::resetPasswordView(fn () => view('pages::auth.reset-password'));
-        Fortify::requestPasswordResetLinkView(fn () => view('pages::auth.forgot-password'));
+        Fortify::resetPasswordView(fn (Request $request) => view('pages::auth.reset-password', [
+            'request' => $request,
+            'email' => $request->email,
+            'token' => $request->route('token'),
+        ]));
+        Fortify::requestPasswordResetLinkView(fn (Request $request) => view('pages::auth.forgot-password', [
+            'request' => $request,
+        ]));
     }
 
     /**

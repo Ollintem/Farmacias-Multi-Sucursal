@@ -41,8 +41,8 @@ class CentroNotificaciones extends Component
         $usuario = auth()->user();
         $primera = $sucursales->first();
         $sucursalQuery = request()->query('sucursal');
-        $id = (int) (session('active_sucursal_id') ?? $sucursalQuery ?? $sucursal ?? ($usuario?->id_sucursal) ?? ($primera?->id ?? 0));
-        $this->selectedSucursalId = $id > 0 ? $id : ($primera?->id);
+        $id = (int) (session('active_sucursal_id') ?? $sucursalQuery ?? $sucursal ?? data_get($usuario, 'id_sucursal') ?? data_get($primera, 'id') ?? 0);
+        $this->selectedSucursalId = $id > 0 ? $id : data_get($primera, 'id');
         if ($this->selectedSucursalId) {
             session(['active_sucursal_id' => $this->selectedSucursalId]);
         }
@@ -105,7 +105,7 @@ class CentroNotificaciones extends Component
     public function marcarLeida(string $id): void
     {
         $sucursalId = (int) ($this->selectedSucursalId ?? 0);
-        $usuarioId = auth()->id();
+        $usuarioId = (int) auth()->id();
         if ($sucursalId && $id !== '') {
             if (ctype_digit($id)) {
                 AlertasFeed::marcarLeidaPorAlerta((int) $id, $usuarioId);
@@ -122,7 +122,7 @@ class CentroNotificaciones extends Component
     public function marcarNoLeida(string $id): void
     {
         $sucursalId = (int) ($this->selectedSucursalId ?? 0);
-        $usuarioId = auth()->id();
+        $usuarioId = (int) auth()->id();
         if ($sucursalId && $id !== '') {
             AlertasFeed::desmarcarUna($sucursalId, $id, $usuarioId);
             if ($this->detalleId === $id) {
@@ -135,7 +135,7 @@ class CentroNotificaciones extends Component
     public function marcarTodasLeidas(): void
     {
         $sucursalId = (int) ($this->selectedSucursalId ?? 0);
-        $usuarioId = auth()->id();
+        $usuarioId = (int) auth()->id();
         if (! $sucursalId) {
             return;
         }
@@ -195,10 +195,10 @@ class CentroNotificaciones extends Component
         if (! $aviso) {
             // Intento via AlertasFeed::encontrar (solo feed) como respaldo
             $sucursalId = (int) ($this->selectedSucursalId ?? 0);
-            $found = AlertasFeed::encontrar($sucursalId, $id, auth()->id());
+            $found = AlertasFeed::encontrar($sucursalId, $id, (int) auth()->id());
             if ($found) {
                 $this->detalle = AlertasFeed::serializar($found, (bool) ($found['leida'] ?? false));
-                $this->detalle['grupo'] = $found['tipo'] ?? $found['grupo'] ?? 'general';
+                $this->detalle['grupo'] = $found['tipo'];
                 $this->detalle['nivel'] = $found['nivel'] ?? null;
                 $this->detalle['avatar'] = $found['avatar'] ?? '•';
                 $this->detalle['fecha_texto'] = $found['fecha_texto'] ?? null;
@@ -227,7 +227,7 @@ class CentroNotificaciones extends Component
     private function encontrarAviso(string $id): ?array
     {
         $sucursalId = (int) ($this->selectedSucursalId ?? 0);
-        $usuarioId = auth()->id();
+        $usuarioId = (int) auth()->id();
         foreach (AlertasFeed::listado($sucursalId, $usuarioId) as $aviso) {
             if ($aviso['id'] === $id) {
                 return $aviso;
@@ -243,7 +243,7 @@ class CentroNotificaciones extends Component
     public function render(): View
     {
         $sucursalId = (int) ($this->selectedSucursalId ?? 0);
-        $usuarioId = auth()->id();
+        $usuarioId = (int) auth()->id();
         $sucursales = Sucursal::orderBy('nombre_sucursal')->get();
         $selectedSucursal = $sucursales->firstWhere('id', $sucursalId) ?? $sucursales->first();
 
@@ -270,9 +270,9 @@ class CentroNotificaciones extends Component
         if (trim($this->busqueda) !== '') {
             $q = mb_strtolower(trim($this->busqueda));
             $filtradas = array_values(array_filter($filtradas, function (array $a) use ($q): bool {
-                return str_contains(mb_strtolower($a['titulo'] ?? ''), $q)
-                    || str_contains(mb_strtolower($a['detalle'] ?? ''), $q)
-                    || str_contains(mb_strtolower($a['mensaje'] ?? ''), $q);
+                return str_contains(mb_strtolower((string) $a['titulo']), $q)
+                    || str_contains(mb_strtolower((string) $a['detalle']), $q)
+                    || str_contains(mb_strtolower((string) ($a['mensaje'] ?? '')), $q);
             }));
         }
 

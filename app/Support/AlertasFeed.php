@@ -650,6 +650,8 @@ class AlertasFeed
      * (la misma ventana de EstadoCaducidad::PorVencer). Los lotes sin
      * fecha se conservan para avisar que falta capturarla. Los lotes
      * con más de 90 días de vida no generan notificación.
+     *
+     * @return Builder<Lote>
      */
     private static function lotesPorCaducarQuery(int $sucursalId): Builder
     {
@@ -873,7 +875,8 @@ class AlertasFeed
             return [];
         }
 
-        $nombre = $lote->producto?->nombre_producto ?? 'Producto sin nombre';
+        $producto = $lote->getRelation('producto');
+        $nombre = $producto instanceof Producto ? $producto->nombre_producto : 'Producto sin nombre';
         $fecha = $lote->fecha_de_caducidad ?? $lote->fecha_caducidad ?? $alerta->fecha_creado ?? now();
 
         return [

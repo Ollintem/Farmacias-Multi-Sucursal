@@ -104,7 +104,7 @@
                                     <tbody x-data="{ abierta: false }" data-buscar="{{ $producto->codigo_barras }} {{ $producto->nombre_producto }}" class="pos-card-animate group/tbody divide-y divide-slate-100 dark:divide-slate-800" style="animation-delay: {{ $loop->index * 35 }}ms">
                                         <tr @class([
                                             'transition hover:bg-white/60 backdrop-blur-sm dark:hover:bg-slate-700/30',
-                                            'opacity-60' => ! $producto->es_activo,
+                                            'bg-slate-50/60 dark:bg-slate-900/20' => ! $producto->es_activo,
                                         ])>
                                             <td class="px-5 py-4">
                                                 <div class="flex items-center gap-3">
@@ -159,9 +159,9 @@
 
                                             <td class="px-4 py-4 text-center">
                                                 @if($producto->es_controlado)
-                                                    <span class="stat-pill warning !px-2.5 !py-1 !text-[11px] !font-bold">Sí · receta</span>
+                                                    <x-ui.status-pill variant="warning" label="Sí · receta" :dot="false" uppercase />
                                                 @else
-                                                    <span class="stat-pill info !px-2.5 !py-1 !text-[11px] !font-semibold">No</span>
+                                                    <x-ui.status-pill variant="neutral" label="No" :dot="false" uppercase />
                                                 @endif
                                             </td>
 
@@ -173,9 +173,9 @@
                                                     <button
                                                         type="{{ $producto->es_activo ? 'button' : 'submit' }}"
                                                         @class([
-                                                            'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition',
-                                                            'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300' => $producto->es_activo,
-                                                            'border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300' => ! $producto->es_activo,
+                                                            'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold leading-none transition',
+                                                            'border-emerald-400/30 bg-emerald-500/12 text-emerald-700 hover:bg-emerald-500/20 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-300 dark:hover:bg-emerald-400/15' => $producto->es_activo,
+                                                            'border-slate-400/35 bg-slate-500/8 text-slate-600 hover:bg-slate-500/10 dark:border-slate-400/30 dark:bg-slate-400/10 dark:text-slate-300 dark:hover:bg-slate-400/15' => ! $producto->es_activo,
                                                         ])
                                                         @if($producto->es_activo)
                                                             data-modo="desactivar"
@@ -184,31 +184,28 @@
                                                             @click="$dispatch('confirmar-accion', { modo: $event.currentTarget.dataset.modo, ruta: $event.currentTarget.dataset.ruta, nombre: $event.currentTarget.dataset.nombre })"
                                                         @endif
                                                     >
-                                                        <span @class(['h-1.5 w-1.5 rounded-full', 'bg-emerald-500' => $producto->es_activo, 'bg-slate-400' => ! $producto->es_activo])></span>
+                                                        <span @class(['h-1.5 w-1.5 rounded-full', 'bg-emerald-500 dark:bg-emerald-400' => $producto->es_activo, 'bg-slate-400 dark:bg-slate-500' => ! $producto->es_activo])></span>
                                                         {{ $producto->es_activo ? 'Activo' : 'Inactivo' }}
                                                     </button>
                                                 </form>
                                             </td>
 
                                             <td class="px-4 py-4 text-right">
-                                                <div class="inline-flex items-center gap-1">
-                                                    <a href="{{ route('inventario.edit', $producto) }}" title="Editar producto" class="grid h-7 w-7 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-[#0e9384] hover:bg-emerald-50 hover:text-[#0c7569] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                                                        <span class="sr-only">Editar producto</span>
-                                                    </a>
+                                                <div class="inline-flex items-center gap-1.5">
+                                                    <x-ui.action-icon
+                                                        type="edit"
+                                                        :href="route('inventario.edit', $producto)"
+                                                        title="Editar producto"
+                                                    />
 
-                                                    <button
-                                                        type="button"
+                                                    <x-ui.action-icon
+                                                        type="delete"
                                                         title="Eliminar producto"
-                                                        class="grid h-7 w-7 place-items-center rounded-lg border border-red-200 bg-red-50 text-red-600 shadow-sm transition hover:bg-red-100 hover:text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
                                                         data-modo="eliminar"
                                                         data-ruta="{{ route('inventario.destroy', $producto) }}"
                                                         data-nombre="{{ $producto->nombre_producto }}"
-                                                        @click="$dispatch('confirmar-accion', { modo: $event.currentTarget.dataset.modo, ruta: $event.currentTarget.dataset.ruta, nombre: $event.currentTarget.dataset.nombre })"
-                                                    >
-                                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-                                                        <span class="sr-only">Eliminar producto</span>
-                                                    </button>
+                                                        x-on:click="$dispatch('confirmar-accion', { modo: $event.currentTarget.dataset.modo, ruta: $event.currentTarget.dataset.ruta, nombre: $event.currentTarget.dataset.nombre })"
+                                                    />
                                                 </div>
                                             </td>
                                         </tr>

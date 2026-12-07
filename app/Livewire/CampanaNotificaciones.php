@@ -23,7 +23,7 @@ class CampanaNotificaciones extends Component
         // los tests que verifican el listado filtrado del centro. Los avisos
         // se cargan vía wire:init / wire:poll en el navegador.
         $user = auth()->user();
-        if (! $user || ! ($user->puedeVerModulo('Alertas') ?? false)) {
+        if (! $user || ! $user->puedeVerModulo('Alertas')) {
             return;
         }
         $sucursalId = (int) (session('active_sucursal_id') ?? $user->id_sucursal ?? 0);
@@ -38,7 +38,7 @@ class CampanaNotificaciones extends Component
     public function cargar(): void
     {
         $user = auth()->user();
-        if (! $user || ! ($user->puedeVerModulo('Alertas') ?? false)) {
+        if (! $user || ! $user->puedeVerModulo('Alertas')) {
             $this->avisos = [];
             $this->noLeidas = 0;
 
@@ -91,7 +91,7 @@ class CampanaNotificaciones extends Component
     public function marcarTodasLeidas(): void
     {
         $user = auth()->user();
-        $sucursalId = (int) (session('active_sucursal_id') ?? $user?->id_sucursal ?? 0);
+        $sucursalId = (int) (session('active_sucursal_id') ?? data_get($user, 'id_sucursal') ?? 0);
         if ($sucursalId && $user) {
             foreach (AlertasFeed::listado($sucursalId, $user->id) as $aviso) {
                 $alertaId = $aviso['alerta_id'] ?? null;

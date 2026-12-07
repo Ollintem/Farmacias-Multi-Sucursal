@@ -125,7 +125,7 @@ test('permite cobrar con tarjeta varias ventas seguidas', function () {
         $component->call('abrirCobro');
         $component->set('metodoPago', 'tarjeta');
         $component->call('confirmarVenta');
-    $component->call('imprimirTicket');
+        $component->call('imprimirTicket');
 
         $component->assertSet('errorVenta', '');
         expect(Venta::count())->toBe($intento);

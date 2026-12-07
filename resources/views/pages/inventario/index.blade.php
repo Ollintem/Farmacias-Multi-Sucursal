@@ -176,14 +176,14 @@
                                                     <svg class="h-3 w-3 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
                                                 </a>
                                             @else
-                                                <span class="stat-pill info !px-3 !py-1 !text-xs">0 lotes</span>
+                                                <x-ui.status-pill variant="neutral" label="0 lotes" :dot="false" />
                                             @endif
                                         </td>
                                         <td class="!py-4 text-center">
                                             @if($esCritico)
-                                                <span class="inventory-status inventory-status-low stat-pill warning !px-3.5 !py-1.5 !text-xs !normal-case !font-bold">Bajo</span>
+                                                <x-ui.status-pill variant="warning" label="Bajo" />
                                             @else
-                                                <span class="inventory-status inventory-status-available stat-pill positive !px-3.5 !py-1.5 !text-xs !normal-case !font-bold">Disponible</span>
+                                                <x-ui.status-pill variant="success" label="Disponible" />
                                             @endif
                                         </td>
                                     </tr>

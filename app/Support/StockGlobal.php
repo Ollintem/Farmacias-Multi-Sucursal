@@ -82,13 +82,13 @@ class StockGlobal
 
             $presentacion = $producto->presentacionesPrecio->firstWhere('es_principal', true)
                 ?? $producto->presentacionesPrecio->first(
-                    fn (object $pp): bool => strcasecmp($pp->presentacion?->presentacion ?? '', 'caja') === 0
+                    fn (object $pp): bool => strcasecmp((string) data_get($pp, 'presentacion.presentacion', ''), 'caja') === 0
                 )
                 ?? $producto->presentacionesPrecio->first();
 
-            $nombrePresentacion = $presentacion?->presentacion?->presentacion ?? '';
+            $nombrePresentacion = (string) data_get($presentacion, 'presentacion.presentacion', '');
             $esCaja = strcasecmp($nombrePresentacion, 'caja') === 0;
-            $porCaja = $esCaja ? max(0, (int) ($presentacion?->unidades ?? 0)) : 0;
+            $porCaja = $esCaja ? max(0, (int) data_get($presentacion, 'unidades', 0)) : 0;
             $stock = (int) $fila->stock;
 
             $cajas = $porCaja > 0 ? intdiv($stock, $porCaja) : 0;
@@ -106,7 +106,7 @@ class StockGlobal
                 'producto_id' => (int) $fila->producto_id,
                 'nombre' => $producto->nombre_producto,
                 'codigo_barras' => $producto->codigo_barras,
-                'categoria' => $producto->categoria?->nombre ?? 'Sin categoría',
+                'categoria' => (string) data_get($producto, 'categoria.nombre', 'Sin categoría'),
                 'sucursal_id' => (int) $fila->sucursal_id,
                 'sucursal' => (string) ($nombresSucursal[$fila->sucursal_id] ?? ''),
                 'stock' => $stock,

@@ -53,7 +53,7 @@ class CompraController extends Controller
             return [
                 $producto->id => $presentacion === null ? null : [
                     'id' => $presentacion->id_presentacion,
-                    'nombre' => $presentacion->presentacion?->presentacion ?? 'Presentación',
+                    'nombre' => $presentacion->presentacion->presentacion,
                     'unidades' => (int) $presentacion->unidades,
                 ],
             ];
@@ -118,7 +118,7 @@ class CompraController extends Controller
             ]);
 
             foreach (array_values($data['lotes']) as $indice => $fila) {
-                $producto = Producto::findOrFail($fila['id_producto']);
+                $producto = Producto::query()->findOrFail((int) $fila['id_producto']);
                 $presentacion = $producto->presentacionParaLote();
                 $idPresentacion = $presentacion?->id_presentacion;
                 $unidades = $presentacion === null

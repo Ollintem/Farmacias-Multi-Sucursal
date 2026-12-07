@@ -1,4 +1,20 @@
 <x-layouts::app :title="__('Dashboard')">
+    @php
+        $sucursalDashboard = null;
+        $sucursalDashboardId = (int) (session('active_sucursal_id') ?? auth()->user()?->id_sucursal ?? 0);
+
+        if ($sucursalDashboardId > 0) {
+            $sucursalDashboard = \App\Models\Sucursal::find($sucursalDashboardId);
+        }
+
+        $reporteHoy = app(\App\Services\VentasReporteService::class)
+            ->ventasPorDia(now()->toDateString(), $sucursalDashboard?->id);
+
+        $inventarioDashboard = app(\App\Services\InventarioService::class);
+        $proximosCaducarTodos = $inventarioDashboard->productosProximosACaducar($sucursalDashboard?->id);
+        $stockBajoTodos = $inventarioDashboard->productosConStockBajo($sucursalDashboard?->id);
+    @endphp
+
     <div class="module-page pos-page noti-page relative isolate !overflow-hidden scrollbar-hide">
         {{-- Fondo agua POS — idéntico a Punto de venta (livewire/punto-de-venta) --}}
         <div class="pos-water" aria-hidden="true">
@@ -23,17 +39,35 @@
                 </div>
             </div>
         </div>
+
         <div class="module-page-inner noti-full noti-formal relative z-10">
-            @include('pages.dashboard.components.grafica')
+            @include('pages.dashboard.components.encabezado', [
+                'sucursalDashboard' => $sucursalDashboard,
+                'reporteHoy' => $reporteHoy,
+            ])
 
-            @include('pages.dashboard.components.target')
+            @include('pages.dashboard.components.indicadores', [
+                'reporteHoy' => $reporteHoy,
+                'sucursalDashboard' => $sucursalDashboard,
+            ])
 
-            <div class="grid gap-4 lg:grid-cols-[1.8fr_1fr]">
+            <div class="grid items-start gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+                @include('pages.dashboard.components.grafica', [
+                    'reporteHoy' => $reporteHoy,
+                    'sucursalDashboard' => $sucursalDashboard,
+                ])
 
-                <div class="space-y-4">
-                    @include('pages.dashboard.components.actividad-reciente')
-                </div>
+                @include('pages.dashboard.components.actividad-reciente', [
+                    'reporteHoy' => $reporteHoy,
+                    'sucursalDashboard' => $sucursalDashboard,
+                ])
             </div>
+
+            @include('pages.dashboard.components.target', [
+                'sucursalDashboard' => $sucursalDashboard,
+                'proximosCaducarTodos' => $proximosCaducarTodos,
+                'stockBajoTodos' => $stockBajoTodos,
+            ])
         </div>
     </div>
 </x-layouts::app>

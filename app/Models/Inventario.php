@@ -16,6 +16,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Sucursal $sucursal
  * @property-read Lote $lote
+ * @property-read int|null $id_producto
+ * @property-read int|string|null $total
+ * @property-read int|string|null $con_existencia
  */
 class Inventario extends Model
 {

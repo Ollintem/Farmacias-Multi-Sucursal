@@ -23,7 +23,7 @@ class ChecarPermisos
 
         // SuperAdmin tiene acceso total, sin importar la configuración de permisos.
         // Se usa el método del modelo para centralizar la lógica (case-insensitive y con fallback si la relación no está cargada).
-        if (method_exists($user, 'esSuperAdmin') && $user->esSuperAdmin()) {
+        if ($user->esSuperAdmin()) {
             return $next($request);
         }
 

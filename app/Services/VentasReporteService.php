@@ -397,7 +397,7 @@ class VentasReporteService
     private function resumenPorDia(Collection $ventas, CarbonImmutable $inicio, CarbonImmutable $fin): array
     {
         $porFecha = $ventas->groupBy(
-            fn (Venta $venta): string => $venta->creado_en?->format('Y-m-d') ?? ''
+            fn (Venta $venta): string => $venta->creado_en->format('Y-m-d')
         );
 
         $dias = [];

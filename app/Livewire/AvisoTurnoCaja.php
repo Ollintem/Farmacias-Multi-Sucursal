@@ -88,6 +88,6 @@ class AvisoTurnoCaja extends Component
 
     private function sucursalId(): int
     {
-        return (int) (session('active_sucursal_id') ?? auth()->user()?->id_sucursal ?? 0);
+        return (int) (session('active_sucursal_id') ?? data_get(auth()->user(), 'id_sucursal') ?? 0);
     }
 }

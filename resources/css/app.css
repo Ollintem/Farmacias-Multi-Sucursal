@@ -6121,3 +6121,127 @@ body.dark .noti-filtro:not(.activo):active {
     border-color: #34d399 !important;
     color: #ecfdf5 !important;
 }
+
+/* ==========================================================================
+   Dashboard: bienvenida, indicadores y microanimaciones.
+   Solo transform/opacity para no castigar el render. Respeta reduced-motion.
+   ========================================================================== */
+
+.dashboard-hero-orb {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(46px);
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+.dashboard-hero-orb--a {
+    top: -55%;
+    right: 6%;
+    width: 280px;
+    height: 280px;
+    background: rgba(45, 212, 191, 0.42);
+    animation: dashboard-orb-float 13s ease-in-out infinite;
+}
+
+.dashboard-hero-orb--b {
+    bottom: -70%;
+    left: 18%;
+    width: 360px;
+    height: 360px;
+    background: rgba(56, 189, 248, 0.24);
+    animation: dashboard-orb-float 17s ease-in-out infinite reverse;
+}
+
+@keyframes dashboard-orb-float {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.55; }
+    33% { transform: translate3d(-14px, 10px, 0) scale(1.06); opacity: 0.75; }
+    66% { transform: translate3d(10px, -8px, 0) scale(0.96); opacity: 0.5; }
+}
+
+.dashboard-hero-shine {
+    position: absolute;
+    top: -45%;
+    left: -24%;
+    width: 46%;
+    height: 190%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+    transform: rotate(18deg);
+    pointer-events: none;
+    animation: dashboard-hero-shine 9s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+@keyframes dashboard-hero-shine {
+    0%, 55%, 100% { transform: translateX(-40%) rotate(18deg); opacity: 0; }
+    70% { opacity: 0.8; }
+    85% { transform: translateX(190%) rotate(18deg); opacity: 0; }
+}
+
+.dashboard-live-dot {
+    animation: dashboard-dot-pulse 2s ease-in-out infinite;
+    will-change: opacity, transform;
+}
+
+@keyframes dashboard-dot-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+.dashboard-kpi-line {
+    animation: dashboard-line-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: inherit;
+    transform-origin: left center;
+    will-change: transform;
+}
+
+@keyframes dashboard-line-in {
+    from { transform: scaleX(0); opacity: 0.4; }
+    to { transform: scaleX(1); opacity: 1; }
+}
+
+.dashboard-bar {
+    animation: dashboard-bar-grow 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--dashboard-delay, 0ms);
+    transform-origin: bottom center;
+    will-change: transform;
+}
+
+@keyframes dashboard-bar-grow {
+    from { transform: scaleY(0); opacity: 0.35; }
+    to { transform: scaleY(1); opacity: 1; }
+}
+
+.dashboard-donut {
+    animation: dashboard-donut-in 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+    will-change: transform, opacity;
+}
+
+@keyframes dashboard-donut-in {
+    from { transform: scale(0.78) rotate(-28deg); opacity: 0; }
+    to { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+.dashboard-meter-fill {
+    animation: dashboard-meter-in 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--dashboard-delay, 0ms);
+    transform-origin: left center;
+    will-change: transform;
+}
+
+@keyframes dashboard-meter-in {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dashboard-hero-orb,
+    .dashboard-hero-shine,
+    .dashboard-live-dot,
+    .dashboard-kpi-line,
+    .dashboard-bar,
+    .dashboard-donut,
+    .dashboard-meter-fill {
+        animation: none !important;
+    }
+}

@@ -230,7 +230,7 @@ test('el formulario de compra ofrece los productos', function () {
     $this->withSession(['active_sucursal_id' => $sucursalA->id])
         ->get(route('compras.create'))
         ->assertOk()
-        ->assertSee('name="lotes[0][id_producto]"', false)
+        ->assertSee('lotes[${index}][id_producto]', false)
         ->assertSee('Paracetamol 500mg')
         ->assertSee('Ibuprofeno 400mg');
 });

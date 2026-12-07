@@ -33,7 +33,7 @@ class CajaController extends Controller
     public function index(Request $request): View
     {
         $usuario = $request->user();
-        $sucursalId = (int) ($request->query('sucursal') ?? session('active_sucursal_id') ?? $usuario?->id_sucursal ?? 0);
+        $sucursalId = (int) ($request->query('sucursal') ?? session('active_sucursal_id') ?? $usuario->id_sucursal ?? 0);
         if ($sucursalId <= 0) {
             $sucursalId = (int) (Sucursal::orderBy('nombre_sucursal')->value('id') ?? 0);
         }
@@ -72,9 +72,9 @@ class CajaController extends Controller
             $hoyInicio = now()->startOfDay();
             $ventasHoy = Venta::where('id_sucursal', $sucursal->id)->where('creado_en', '>=', $hoyInicio)->with('pago')->get();
             $totalHoy = (float) $ventasHoy->sum('total');
-            $efectivoHoy = (float) $ventasHoy->filter(fn (Venta $v) => strcasecmp($v->pago?->metodo ?? '', 'Efectivo') === 0)->sum('total');
-            $tarjetaHoy = (float) $ventasHoy->filter(fn (Venta $v) => strcasecmp($v->pago?->metodo ?? '', 'Tarjeta') === 0)->sum('total');
-            $transferenciaHoy = (float) $ventasHoy->filter(fn (Venta $v) => strcasecmp($v->pago?->metodo ?? '', 'Transferencia') === 0)->sum('total');
+            $efectivoHoy = (float) $ventasHoy->filter(fn (Venta $v) => strcasecmp($v->pago->metodo, 'Efectivo') === 0)->sum('total');
+            $tarjetaHoy = (float) $ventasHoy->filter(fn (Venta $v) => strcasecmp($v->pago->metodo, 'Tarjeta') === 0)->sum('total');
+            $transferenciaHoy = (float) $ventasHoy->filter(fn (Venta $v) => strcasecmp($v->pago->metodo, 'Transferencia') === 0)->sum('total');
             $resumenHoy = compact('ventasHoy', 'totalHoy', 'efectivoHoy', 'tarjetaHoy', 'transferenciaHoy');
         }
 
@@ -87,7 +87,7 @@ class CajaController extends Controller
     public function auditoria(Request $request): View
     {
         $usuario = $request->user();
-        $sucursalId = (int) ($request->query('sucursal') ?? session('active_sucursal_id') ?? $usuario?->id_sucursal ?? 0);
+        $sucursalId = (int) ($request->query('sucursal') ?? session('active_sucursal_id') ?? $usuario->id_sucursal ?? 0);
         if ($sucursalId <= 0) {
             $sucursalId = (int) (Sucursal::orderBy('nombre_sucursal')->value('id') ?? 0);
         }
@@ -128,12 +128,15 @@ class CajaController extends Controller
                 $historialQuery->where('id_usuario', (int) $audFiltros['aud_usuario']);
             }
             if (in_array($audFiltros['aud_estado'], ['cuadrado', 'faltante', 'sobrante'], true)) {
-                match ($audFiltros['aud_estado']) {
-                    'cuadrado' => $historialQuery->where('diferencia', 0),
-                    'faltante' => $historialQuery->where('diferencia', '<', 0),
-                    'sobrante' => $historialQuery->where('diferencia', '>', 0),
-                    default => null,
-                };
+                $estadoFiltro = $audFiltros['aud_estado'];
+
+                if ($estadoFiltro === 'cuadrado') {
+                    $historialQuery->where('diferencia', 0);
+                } elseif ($estadoFiltro === 'faltante') {
+                    $historialQuery->where('diferencia', '<', 0);
+                } else {
+                    $historialQuery->where('diferencia', '>', 0);
+                }
             }
 
             $historial = $historialQuery->orderByDesc('fecha_cierre')->limit(100)->get();
@@ -168,7 +171,7 @@ class CajaController extends Controller
             'redirect_to' => ['nullable', 'string', 'in:punto-venta,caja'],
         ]);
 
-        $sucursal = Sucursal::findOrFail($data['id_sucursal']);
+        $sucursal = Sucursal::query()->findOrFail((int) $data['id_sucursal']);
 
         if (! $sucursal->es_activa) {
             return back()->with('error', 'La sucursal seleccionada está inactiva.');
