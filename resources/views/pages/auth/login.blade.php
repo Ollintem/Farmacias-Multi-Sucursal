@@ -702,6 +702,452 @@
 
         .login-submit svg { width: 1.1rem; height: 1.1rem; }
 
+        /* --------------------------------------------------- Estado de carga */
+        .login-card.is-loading {
+            animation: login-tarjeta-pulso 2.2s ease-in-out infinite;
+        }
+
+        @keyframes login-tarjeta-pulso {
+            0%, 100% { box-shadow: var(--lg-card-shadow); }
+            50% {
+                box-shadow:
+                    var(--lg-card-shadow),
+                    0 0 0 1px rgba(16, 185, 129, 0.30),
+                    0 30px 80px -34px rgba(16, 185, 129, 0.60);
+            }
+        }
+
+        .login-progress {
+            position: absolute;
+            top: -1px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            overflow: hidden;
+            border-radius: 1.75rem 1.75rem 0 0;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .login-card.is-loading .login-progress { opacity: 1; }
+
+        .login-progress span {
+            display: block;
+            width: 42%;
+            height: 100%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, transparent, #10b981 32%, #6ee7b7 68%, transparent);
+            animation: login-progreso 1.15s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+        }
+
+        @keyframes login-progreso {
+            from { transform: translateX(-120%); }
+            to { transform: translateX(360%); }
+        }
+
+        /* Botón: capas que se cruzan al enviar el formulario */
+        .login-submit-idle,
+        .login-submit-loading {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            transition: opacity 0.24s ease, transform 0.24s ease;
+        }
+
+        .login-submit-loading {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transform: translateY(10px) scale(0.97);
+            pointer-events: none;
+        }
+
+        .login-submit[data-loading="true"] {
+            cursor: progress;
+            pointer-events: none;
+            background-size: 200% 100%;
+            animation: login-boton-brillo 2.6s ease-in-out infinite;
+            box-shadow:
+                0 18px 34px -20px rgba(16, 185, 129, 0.80),
+                inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        }
+
+        @keyframes login-boton-brillo {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .login-submit[data-loading="true"] .login-submit-idle {
+            opacity: 0;
+            transform: translateY(-10px) scale(0.97);
+        }
+
+        .login-submit[data-loading="true"] .login-submit-loading {
+            opacity: 1;
+            transform: none;
+        }
+
+        .login-submit[data-loading="true"]::after { display: none; }
+        .login-submit[data-loading="true"]:hover { transform: none; filter: none; }
+
+        /* Anillo giratorio con degradado y halo */
+        .login-spinner {
+            flex: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border-radius: 9999px;
+            background: conic-gradient(
+                from 90deg,
+                rgba(255, 255, 255, 0.06) 0deg,
+                rgba(255, 255, 255, 0.20) 120deg,
+                #ffffff 330deg,
+                #ffffff 360deg
+            );
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+            filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+            animation: login-girar 0.7s linear infinite;
+        }
+
+        @keyframes login-girar {
+            to { transform: rotate(360deg); }
+        }
+
+        .login-submit-loading-text {
+            display: inline-flex;
+            align-items: baseline;
+            letter-spacing: 0.01em;
+        }
+
+        .login-dots {
+            display: inline-flex;
+            gap: 3px;
+            margin-left: 1px;
+        }
+
+        .login-dots i {
+            width: 4px;
+            height: 4px;
+            border-radius: 9999px;
+            background: currentColor;
+            opacity: 0.35;
+            animation: login-punto 1.1s ease-in-out infinite;
+        }
+
+        .login-dots i:nth-child(2) { animation-delay: 0.15s; }
+        .login-dots i:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes login-punto {
+            0%, 80%, 100% { opacity: 0.32; transform: translateY(0); }
+            40% { opacity: 1; transform: translateY(-3px); }
+        }
+
+        .login-form.is-loading .login-field,
+        .login-form.is-loading .login-row {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .login-form .login-field,
+        .login-form .login-row { transition: opacity 0.25s ease; }
+
+        /* Línea de estado bajo el botón */
+        .login-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            overflow: hidden;
+            max-height: 0;
+            margin: 0;
+            opacity: 0;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--lg-muted);
+            transition: max-height 0.3s ease, opacity 0.3s ease, margin 0.3s ease;
+        }
+
+        .login-form.is-loading .login-status {
+            max-height: 2.5rem;
+            margin-top: 0.9rem;
+            opacity: 1;
+        }
+
+        .login-status-dot {
+            flex: none;
+            width: 0.45rem;
+            height: 0.45rem;
+            border-radius: 9999px;
+            background: #10b981;
+            animation: login-latido 1.2s ease-out infinite;
+        }
+
+        @keyframes login-latido {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+            70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        /* ------------------------------------------------ Overlay de carga */
+        body.login-cargando { overflow: hidden; }
+
+        .login-loading {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 1.5rem;
+            opacity: 0;
+            visibility: hidden;
+            background:
+                radial-gradient(70% 60% at 50% 20%, rgba(16, 185, 129, 0.16) 0%, transparent 60%),
+                rgba(4, 15, 20, 0.78);
+            -webkit-backdrop-filter: blur(16px) saturate(1.15);
+            backdrop-filter: blur(16px) saturate(1.15);
+            transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+        }
+
+        .login-loading.is-visible {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.35s ease, visibility 0s;
+        }
+
+        .login-loading-backdrop {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .login-loading-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(55px);
+            will-change: transform;
+        }
+
+        .login-loading-orb-1 {
+            top: 12%;
+            left: 14%;
+            width: 17rem;
+            height: 17rem;
+            background: radial-gradient(circle, rgba(45, 212, 191, 0.38) 0%, transparent 70%);
+            animation: login-orb-a 9s ease-in-out infinite alternate;
+        }
+
+        .login-loading-orb-2 {
+            right: 12%;
+            bottom: 8%;
+            width: 21rem;
+            height: 21rem;
+            background: radial-gradient(circle, rgba(34, 197, 217, 0.26) 0%, transparent 70%);
+            animation: login-orb-b 11s ease-in-out infinite alternate;
+        }
+
+        .login-loading-orb-3 {
+            top: 42%;
+            right: 34%;
+            width: 11rem;
+            height: 11rem;
+            background: radial-gradient(circle, rgba(110, 231, 183, 0.22) 0%, transparent 70%);
+            animation: login-orb-a 13s ease-in-out infinite alternate-reverse;
+        }
+
+        @keyframes login-orb-a {
+            from { transform: translate3d(0, 0, 0) scale(1); }
+            to { transform: translate3d(2rem, 1.5rem, 0) scale(1.12); }
+        }
+
+        @keyframes login-orb-b {
+            from { transform: translate3d(0, 0, 0) scale(1.08); }
+            to { transform: translate3d(-1.6rem, -1.4rem, 0) scale(1); }
+        }
+
+        .login-loading-panel {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: min(23rem, 88vw);
+            padding: 2.4rem 1.9rem 2rem;
+            border-radius: 1.75rem;
+            border: 1px solid rgba(94, 234, 212, 0.22);
+            background: linear-gradient(165deg, rgba(13, 34, 40, 0.92) 0%, rgba(7, 22, 28, 0.96) 100%);
+            box-shadow:
+                0 40px 90px -30px rgba(0, 0, 0, 0.85),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            opacity: 0;
+            transform: translateY(18px) scale(0.94);
+            transition: opacity 0.4s ease 0.05s, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.05s;
+        }
+
+        .login-loading.is-visible .login-loading-panel {
+            opacity: 1;
+            transform: none;
+        }
+
+        .login-loading-panel::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 18%;
+            right: 18%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(94, 234, 212, 0.6), transparent);
+            pointer-events: none;
+        }
+
+        .login-loading-mark {
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: 6.4rem;
+            height: 6.4rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .login-loading-mark::before {
+            content: "";
+            position: absolute;
+            inset: 0.15rem;
+            border-radius: 9999px;
+            border: 1px dashed rgba(94, 234, 212, 0.28);
+            animation: login-girar 16s linear infinite;
+        }
+
+        .login-loading-glyph {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            place-items: center;
+            width: 3.9rem;
+            height: 3.9rem;
+            border-radius: 1.2rem;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+            font-size: 1.55rem;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            background: linear-gradient(145deg, #19c3ad 0%, #0e9384 55%, #0b6f66 100%);
+            box-shadow:
+                0 18px 38px -14px rgba(16, 185, 129, 0.9),
+                inset 0 1px 0 rgba(255, 255, 255, 0.42);
+            animation: login-glyph-pulse 2.4s ease-in-out infinite;
+        }
+
+        @keyframes login-glyph-pulse {
+            0%, 100% {
+                box-shadow:
+                    0 18px 38px -14px rgba(16, 185, 129, 0.85),
+                    0 0 0 0 rgba(52, 211, 153, 0.35);
+            }
+            50% {
+                box-shadow:
+                    0 18px 38px -14px rgba(16, 185, 129, 0.95),
+                    0 0 0 12px rgba(52, 211, 153, 0);
+            }
+        }
+
+        .login-loading-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            border: 1px solid rgba(94, 234, 212, 0.5);
+            opacity: 0;
+            animation: login-onda 2.7s ease-out infinite;
+        }
+
+        .login-loading-ring-2 { animation-delay: 0.9s; }
+        .login-loading-ring-3 { animation-delay: 1.8s; }
+
+        @keyframes login-onda {
+            0% { transform: scale(0.62); opacity: 0.85; }
+            70% { opacity: 0.16; }
+            100% { transform: scale(1.38); opacity: 0; }
+        }
+
+        .login-loading-orbit {
+            position: absolute;
+            inset: 0.8rem;
+            border-radius: 9999px;
+            animation: login-girar 3.6s linear infinite;
+        }
+
+        .login-loading-orbit::before {
+            content: "";
+            position: absolute;
+            top: -2px;
+            left: 50%;
+            width: 0.5rem;
+            height: 0.5rem;
+            margin-left: -0.25rem;
+            border-radius: 9999px;
+            background: #6ee7b7;
+            box-shadow: 0 0 14px rgba(110, 231, 183, 0.95);
+        }
+
+        .login-loading-title {
+            margin: 0.6rem 0 0;
+            font-size: 1.4rem;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            color: #f1fbf8;
+        }
+
+        .login-loading-message {
+            margin: 0.25rem 0 0;
+            min-height: 1.35rem;
+            font-size: 0.92rem;
+            font-weight: 600;
+            color: #b5d4cc;
+            text-align: center;
+        }
+
+        .login-loading-message.is-swapping {
+            animation: login-mensaje 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes login-mensaje {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .login-loading-track {
+            position: relative;
+            width: 100%;
+            max-width: 16rem;
+            height: 4px;
+            margin-top: 1.2rem;
+            overflow: hidden;
+            border-radius: 9999px;
+            background: rgba(148, 163, 184, 0.18);
+        }
+
+        .login-loading-track span {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 42%;
+            height: 100%;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #0e9384 0%, #34d399 55%, #a7f3d0 100%);
+            box-shadow: 0 0 12px rgba(52, 211, 153, 0.65);
+            animation: login-progreso 1.15s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+        }
+
+        .login-loading-hint {
+            margin: 0.85rem 0 0;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            color: rgba(148, 186, 178, 0.72);
+            text-align: center;
+        }
+
         .login-footnote {
             display: flex;
             align-items: center;
@@ -754,14 +1200,52 @@
         @media (prefers-reduced-motion: reduce) {
             .login-aurora,
             .login-eyebrow-dot,
-            .login-aside { animation: none !important; }
+            .login-aside,
+            .login-card.is-loading,
+            .login-submit[data-loading="true"],
+            .login-dots i,
+            .login-status-dot,
+            .login-loading-orb,
+            .login-loading-mark::before,
+            .login-loading-glyph,
+            .login-loading-ring,
+            .login-loading-orbit,
+            .login-loading-message.is-swapping { animation: none !important; }
             .login-features li,
             .login-submit,
-            .login-submit::after { transition: none !important; }
+            .login-submit::after,
+            .login-loading-panel { transition: none !important; }
+            .login-spinner { animation-duration: 1.6s; }
+            .login-loading-track span { animation-duration: 2.2s; }
         }
     </style>
 </head>
 <body class="login-body">
+    <div id="login-loading" class="login-loading" role="status" aria-live="polite" aria-hidden="true">
+        <div class="login-loading-backdrop" aria-hidden="true">
+            <span class="login-loading-orb login-loading-orb-1"></span>
+            <span class="login-loading-orb login-loading-orb-2"></span>
+            <span class="login-loading-orb login-loading-orb-3"></span>
+        </div>
+
+        <div class="login-loading-panel">
+            <div class="login-loading-mark" aria-hidden="true">
+                <span class="login-loading-ring login-loading-ring-1"></span>
+                <span class="login-loading-ring login-loading-ring-2"></span>
+                <span class="login-loading-ring login-loading-ring-3"></span>
+                <span class="login-loading-glyph">Rx</span>
+                <span class="login-loading-orbit"></span>
+            </div>
+
+            <p class="login-loading-title">Un momento</p>
+            <p class="login-loading-message" data-loading-message>Validando tus credenciales…</p>
+
+            <div class="login-loading-track" aria-hidden="true"><span></span></div>
+
+            <p class="login-loading-hint">Verificamos tu acceso de forma segura</p>
+        </div>
+    </div>
+
     <div class="login-shell">
         <aside id="login-aside" class="login-aside" aria-label="Información de FarmaERP">
             <div class="login-fondo" aria-hidden="true">
@@ -869,6 +1353,8 @@
                 </div>
 
                 <section class="login-card" aria-labelledby="login-title">
+                    <div class="login-progress" aria-hidden="true"><span></span></div>
+
                     <div class="login-card-head">
                         <span class="login-chip">
                             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -976,12 +1462,26 @@
                             </span>
                         </div>
 
-                        <button type="submit" class="login-submit">
-                            Iniciar sesión
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 12h14m-6-6l6 6-6 6" />
-                            </svg>
+                        <button type="submit" class="login-submit" id="login-submit">
+                            <span class="login-submit-idle">
+                                <span>Iniciar sesión</span>
+                                <svg class="login-submit-arrow" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 12h14m-6-6l6 6-6 6" />
+                                </svg>
+                            </span>
+
+                            <span class="login-submit-loading" aria-hidden="true">
+                                <span class="login-spinner"></span>
+                                <span class="login-submit-loading-text">
+                                    Validando credenciales<span class="login-dots"><i></i><i></i><i></i></span>
+                                </span>
+                            </span>
                         </button>
+
+                        <p class="login-status" role="status" aria-live="polite">
+                            <span class="login-status-dot" aria-hidden="true"></span>
+                            <span>Preparando tu sesión, un momento…</span>
+                        </p>
                     </form>
 
                     <p class="login-footnote">
@@ -1015,6 +1515,96 @@
                 hiddenIcon.classList.add('hidden');
             }
         }
+
+        // Estado de carga del login: al enviar el formulario se cruzan las capas
+        // del botón y se muestra un overlay a pantalla completa con el progreso
+        // de la validación, bloqueando envíos duplicados mientras el servidor
+        // comprueba las credenciales.
+        (() => {
+            const form = document.querySelector('.login-form');
+            const card = document.querySelector('.login-card');
+            const button = document.getElementById('login-submit');
+            const overlay = document.getElementById('login-loading');
+            if (!form || !button) return;
+
+            const mensaje = overlay ? overlay.querySelector('[data-loading-message]') : null;
+            const mensajes = [
+                'Validando tus credenciales…',
+                'Comprobando permisos de acceso…',
+                'Preparando tu entorno de trabajo…',
+            ];
+            let indiceMensaje = 0;
+            let cicloMensajes = null;
+
+            function mostrarOverlay() {
+                if (!overlay) return;
+
+                overlay.classList.add('is-visible');
+                overlay.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('login-cargando');
+
+                if (!mensaje) return;
+
+                indiceMensaje = 0;
+                mensaje.textContent = mensajes[0];
+                mensaje.classList.add('is-swapping');
+
+                clearInterval(cicloMensajes);
+                cicloMensajes = setInterval(() => {
+                    indiceMensaje = (indiceMensaje + 1) % mensajes.length;
+                    mensaje.classList.remove('is-swapping');
+                    void mensaje.offsetWidth;
+                    mensaje.textContent = mensajes[indiceMensaje];
+                    mensaje.classList.add('is-swapping');
+                }, 1800);
+            }
+
+            function ocultarOverlay() {
+                if (!overlay) return;
+
+                overlay.classList.remove('is-visible');
+                overlay.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('login-cargando');
+
+                clearInterval(cicloMensajes);
+                cicloMensajes = null;
+            }
+
+            function activarCarga() {
+                button.dataset.loading = 'true';
+                button.disabled = true;
+                button.setAttribute('aria-busy', 'true');
+                form.classList.add('is-loading');
+                form.setAttribute('aria-busy', 'true');
+                if (card) card.classList.add('is-loading');
+                mostrarOverlay();
+            }
+
+            function restaurar() {
+                button.dataset.loading = 'false';
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+                form.classList.remove('is-loading');
+                form.removeAttribute('aria-busy');
+                if (card) card.classList.remove('is-loading');
+                ocultarOverlay();
+            }
+
+            form.addEventListener('submit', (evento) => {
+                if (button.dataset.loading === 'true') {
+                    evento.preventDefault();
+                    return;
+                }
+
+                activarCarga();
+            });
+
+            // Si el navegador restaura la página desde la caché (botón atrás),
+            // se vuelve al estado normal para poder reintentar el inicio.
+            window.addEventListener('pageshow', (evento) => {
+                if (evento.persisted) restaurar();
+            });
+        })();
 
         // Parallax del panel lateral: desplazamiento máximo ~14px, con
         // interpolación para que el movimiento sea suave. Se desactiva con

@@ -17,6 +17,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Arma el listado único de notificaciones estilo Facebook.
@@ -334,6 +335,8 @@ class AlertasFeed
             $lectura->fecha_leido = now()->toImmutable();
             $lectura->save();
         }
+
+        self::olvidarConteo((int) $alerta->id_sucursal, $usuarioId);
     }
 
     /**
@@ -352,6 +355,8 @@ class AlertasFeed
                 ->where('id_alerta', (int) $id)
                 ->where('id_usuario', $usuarioId)
                 ->delete();
+
+            self::olvidarConteo($sucursalId, $usuarioId);
 
             return;
         }
@@ -376,6 +381,8 @@ class AlertasFeed
             ->whereIn('id_alerta', $alertasIds)
             ->where('id_usuario', $usuarioId)
             ->delete();
+
+        self::olvidarConteo($sucursalId, $usuarioId);
     }
 
     /**
@@ -539,9 +546,33 @@ class AlertasFeed
             return 0;
         }
 
-        return collect(self::listado($sucursalId, $usuarioId))
-            ->where('leida', false)
-            ->count();
+        // El globo de la campana se pinta en cada página (sidebar y dos
+        // campanas). Sin caché, cada una reconstruye y sincroniza todo el feed
+        // (decenas de consultas y escrituras). Se cachea unos segundos y se
+        // invalida al marcar/desmarcar avisos.
+        return (int) Cache::remember(
+            self::claveConteo($sucursalId, $usuarioId),
+            now()->addSeconds(45),
+            fn (): int => collect(self::listado($sucursalId, $usuarioId))
+                ->where('leida', false)
+                ->count(),
+        );
+    }
+
+    /**
+     * Clave de caché del globo de no leídas.
+     */
+    private static function claveConteo(int $sucursalId, ?int $usuarioId): string
+    {
+        return 'alertas:no-leidas:'.$sucursalId.':'.($usuarioId ?? 0);
+    }
+
+    /**
+     * Invalida el globo de no leídas tras cambiar el estado de lectura.
+     */
+    private static function olvidarConteo(int $sucursalId, ?int $usuarioId): void
+    {
+        Cache::forget(self::claveConteo($sucursalId, $usuarioId));
     }
 
     /**
@@ -550,10 +581,13 @@ class AlertasFeed
      * Garantiza una fila ACTIVA por cada aviso vigente y resuelve
      * (RESUELTA) las que dejaron de estarlo: traspasos que salieron de
      * pendiente/enviado y resúmenes de ventas de días anteriores.
+     *
+     * @param  array<int, Aviso>|null  $avisos  Avisos ya calculados para evitar
+     *                                          reconstruir el feed dos veces.
      */
-    public static function sincronizar(int $sucursalId): void
+    public static function sincronizar(int $sucursalId, ?array $avisos = null): void
     {
-        foreach (self::items($sucursalId) as $aviso) {
+        foreach (($avisos ?? self::items($sucursalId)) as $aviso) {
             self::asegurarAlerta($sucursalId, $aviso['id']);
         }
 
@@ -703,9 +737,11 @@ class AlertasFeed
             return [];
         }
 
-        self::sincronizar($sucursalId);
+        $avisos = self::items($sucursalId);
 
-        $items = collect(self::items($sucursalId))->keyBy('id');
+        self::sincronizar($sucursalId, $avisos);
+
+        $items = collect($avisos)->keyBy('id');
 
         $alertas = Alerta::query()
             ->with(['tipoAlerta', 'lecturas'])
