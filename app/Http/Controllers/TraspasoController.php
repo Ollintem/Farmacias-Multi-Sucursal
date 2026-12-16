@@ -7,6 +7,7 @@ use App\Models\Lote;
 use App\Models\Sucursal;
 use App\Models\Traspaso;
 use App\Services\InventarioService;
+use App\Services\Traspasos\TraspasoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,10 @@ use Illuminate\View\View;
 
 class TraspasoController extends Controller
 {
-    public function __construct(private readonly InventarioService $inventarioService) {}
+    public function __construct(
+        private readonly InventarioService $inventarioService,
+        private readonly TraspasoService $traspasoService
+    ) {}
 
     /**
      * Redirige al listado unificado de entradas filtrado por traspasos.
@@ -190,17 +194,13 @@ class TraspasoController extends Controller
             })
             ->values();
 
-        DB::transaction(function () use ($data, $detalles, $request, $origenId, $destinoId): void {
-            $traspaso = Traspaso::create([
-                'sucursal_a' => $origenId,
-                'sucursal_b' => $destinoId,
-                'mensaje' => $data['mensaje'] ?? null,
-                'pedido_por' => $request->user()->id,
-                'estado' => 'pendiente',
-            ]);
-
-            $traspaso->detalles()->createMany($detalles->all());
-        });
+        $this->traspasoService->registrar(
+            $origenId,
+            $destinoId,
+            $data['mensaje'] ?? null,
+            $request->user()->id,
+            $detalles->all(),
+        );
 
         return redirect()->route('entradas-de-almacen.index', [
             'sucursal' => $activaId,
@@ -230,7 +230,7 @@ class TraspasoController extends Controller
 
         try {
             DB::transaction(function () use ($traspaso): void {
-                app(LotesController::class)->descontarOrigen($traspaso);
+                $this->traspasoService->descontarOrigen($traspaso);
 
                 $traspaso->update(['estado' => 'enviado']);
             });
@@ -301,7 +301,7 @@ class TraspasoController extends Controller
 
         try {
             DB::transaction(function () use ($traspaso, $request) {
-                app(LotesController::class)->incrementarDestino($traspaso);
+                $this->traspasoService->incrementarDestino($traspaso);
 
                 $traspaso->update([
                     'estado' => 'aceptado',
@@ -347,7 +347,7 @@ class TraspasoController extends Controller
         try {
             DB::transaction(function () use ($traspaso, $data, $request, $estado): void {
                 if ($estado === 'enviado') {
-                    app(LotesController::class)->restaurarOrigen($traspaso);
+                    $this->traspasoService->restaurarOrigen($traspaso);
                 }
 
                 $traspaso->update([
@@ -392,7 +392,7 @@ class TraspasoController extends Controller
         try {
             DB::transaction(function () use ($traspaso, $estado): void {
                 if ($estado === 'enviado') {
-                    app(LotesController::class)->restaurarOrigen($traspaso);
+                    $this->traspasoService->restaurarOrigen($traspaso);
                 }
 
                 $traspaso->update([
