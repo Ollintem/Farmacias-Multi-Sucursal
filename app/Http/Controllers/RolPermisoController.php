@@ -7,13 +7,15 @@ use App\Models\PermisoActivado;
 use App\Models\Rol;
 use App\Models\RolPermiso;
 use App\Models\User;
+use App\Services\Usuarios\PermisoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class RolPermisoController extends Controller
 {
+    public function __construct(private readonly PermisoService $permisoService) {}
+
     /**
      * Muestra los roles disponibles y la configuración del rol seleccionado.
      *
@@ -106,28 +108,11 @@ class RolPermisoController extends Controller
                 ->withErrors(['permisos' => 'La configuración contiene módulos que no existen.']);
         }
 
-        DB::transaction(function () use ($request, $rol, $modulos, $data): void {
-            $rol->update([
-                'corte_ciego' => $request->boolean('corte_ciego'),
-            ]);
-
-            foreach ($modulos as $modulo) {
-                $flagsModulo = $data['permisos'][$modulo->id] ?? [];
-
-                RolPermiso::updateOrCreate(
-                    [
-                        'id_rol' => $rol->id,
-                        'id_modulo' => $modulo->id,
-                    ],
-                    [
-                        'puede_ver' => ! empty($flagsModulo['ver']),
-                        'puede_crear' => ! empty($flagsModulo['crear']),
-                        'puede_editar' => ! empty($flagsModulo['editar']),
-                        'puede_borrar' => ! empty($flagsModulo['borrar']),
-                    ]
-                );
-            }
-        });
+        $this->permisoService->sincronizarRol(
+            $rol,
+            $data['permisos'] ?? [],
+            $request->boolean('corte_ciego'),
+        );
 
         return redirect()
             ->route('roles.permisos', array_filter([

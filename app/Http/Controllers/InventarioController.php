@@ -9,16 +9,19 @@ use App\Models\PresentacionProducto;
 use App\Models\Producto;
 use App\Models\Sucursal;
 use App\Services\InventarioService;
+use App\Services\Productos\ProductoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class InventarioController extends Controller
 {
-    public function __construct(private readonly InventarioService $inventarioService) {}
+    public function __construct(
+        private readonly InventarioService $inventarioService,
+        private readonly ProductoService $productoService
+    ) {}
 
     /**
      * Redirige la raíz del módulo a la pestaña Productos, que es la pestaña por defecto.
@@ -154,31 +157,12 @@ class InventarioController extends Controller
     {
         $data = $request->validate($this->reglasProducto());
 
-        $presentaciones = array_values($data['presentaciones']);
-
         try {
-            $producto = DB::transaction(function () use ($request, $data, $presentaciones): Producto {
-                $producto = Producto::create([
-                    'codigo_barras' => $data['codigo_barras'],
-                    'nombre_producto' => $data['nombre_producto'],
-                    'id_categoria' => $data['id_categoria'],
-                    'descripcion' => $data['descripcion'] ?? '',
-                    'es_controlado' => $request->boolean('es_controlado', false),
-                    'es_activo' => true,
-                ]);
-
-                $this->sincronizarPresentaciones($producto, $presentaciones);
-
-                // El alta es en la sucursal activa: se asocia al pivot sin crear
-                // filas de `inventario` (esas nacen con el primer lote).
-                $sucursalId = $this->sucursalAlta($request);
-
-                if ($sucursalId !== null) {
-                    $producto->sucursales()->syncWithoutDetaching([$sucursalId]);
-                }
-
-                return $producto;
-            });
+            $producto = $this->productoService->registrar(
+                $data,
+                $request->boolean('es_controlado', false),
+                $this->sucursalAlta($request),
+            );
         } catch (\Throwable $e) {
             return back()
                 ->withInput()
@@ -296,20 +280,12 @@ class InventarioController extends Controller
     {
         $data = $request->validate($this->reglasProducto());
 
-        $presentaciones = array_values($data['presentaciones']);
-
         try {
-            DB::transaction(function () use ($request, $producto, $data, $presentaciones): void {
-                $producto->update([
-                    'codigo_barras' => $data['codigo_barras'],
-                    'nombre_producto' => $data['nombre_producto'],
-                    'id_categoria' => $data['id_categoria'],
-                    'descripcion' => $data['descripcion'] ?? '',
-                    'es_controlado' => $request->boolean('es_controlado', false),
-                ]);
-
-                $this->sincronizarPresentaciones($producto, $presentaciones);
-            });
+            $this->productoService->actualizar(
+                $producto,
+                $data,
+                $request->boolean('es_controlado', false),
+            );
         } catch (\Throwable $e) {
             return back()
                 ->withInput()
@@ -318,111 +294,6 @@ class InventarioController extends Controller
 
         return redirect()->route('inventario.productos', ['sucursal' => session('active_sucursal_id')])
             ->with('success', 'Producto actualizado correctamente.');
-    }
-
-    /**
-     * Guarda las presentaciones del producto y garantiza una única principal.
-     *
-     * La principal no se toma del formulario: en el alta es «caja», en la
-     * edición se conserva la actual y, al quitar las presentaciones, «unidad»
-     * queda como principal. Así una petición manipulada no puede cambiar la
-     * presentación principal. La presentación «unidad» siempre vale 1. Las
-     * presentaciones que ya no vienen en el formulario se eliminan.
-     *
-     * Entrada: producto y filas validadas del formulario.
-     * Salida: ninguna (escribe `presentacion_producto`).
-     *
-     * @param  array<int|string, array<string, mixed>>  $presentaciones
-     */
-    private function sincronizarPresentaciones(Producto $producto, array $presentaciones): void
-    {
-        $catalogo = PresentacionProducto::query()
-            ->whereIn('id', array_column($presentaciones, 'id_presentacion'))
-            ->get()
-            ->keyBy('id');
-
-        $indicePrincipal = $this->indicePresentacionPrincipal($presentaciones, $catalogo, $producto);
-        $ids = [];
-
-        foreach ($presentaciones as $indice => $fila) {
-            $idPresentacion = (int) $fila['id_presentacion'];
-            $esUnidad = mb_strtolower((string) ($catalogo[$idPresentacion]->presentacion ?? '')) === 'unidad';
-            $unidades = $esUnidad ? 1 : max(1, (int) $fila['unidades']);
-
-            $producto->presentacionesPrecio()->updateOrCreate(
-                ['id_presentacion' => $idPresentacion],
-                [
-                    'unidades' => $unidades,
-                    'precio_presentacion' => $fila['precio'],
-                    'stock_minimo' => $indice === $indicePrincipal
-                        ? max(0, (int) ($fila['stock_minimo'] ?? 0))
-                        : 0,
-                    'es_principal' => $indice === $indicePrincipal,
-                ]
-            );
-
-            $ids[] = $idPresentacion;
-        }
-
-        $producto->presentacionesPrecio()
-            ->whereNotIn('id_presentacion', $ids)
-            ->delete();
-    }
-
-    /**
-     * Índice de la fila que será la presentación principal.
-     *
-     * No confía en `es_principal` del formulario. En una edición conserva la
-     * principal actual si sigue presente; en un alta nueva usa «caja». Al
-     * quitar presentaciones (solo se envía «unidad») esa pasa a ser la
-     * principal. En último caso se usa la primera fila.
-     *
-     * Entrada: filas validadas, catálogo indexado por id y producto en edición.
-     * Salida: índice de la fila principal.
-     *
-     * @param  array<int|string, array<string, mixed>>  $presentaciones
-     * @param  Collection<int, PresentacionProducto>  $catalogo
-     */
-    private function indicePresentacionPrincipal(array $presentaciones, Collection $catalogo, ?Producto $producto = null): int
-    {
-        $indiceCaja = null;
-        $indiceUnidad = null;
-
-        foreach ($presentaciones as $indice => $fila) {
-            $nombre = mb_strtolower((string) ($catalogo[(int) $fila['id_presentacion']]->presentacion ?? ''));
-
-            if ($nombre === 'caja' && $indiceCaja === null) {
-                $indiceCaja = $indice;
-            }
-
-            if ($nombre === 'unidad' && $indiceUnidad === null) {
-                $indiceUnidad = $indice;
-            }
-        }
-
-        if ($producto !== null) {
-            $idPrincipalActual = $producto->presentacionesPrecio()
-                ->where('es_principal', true)
-                ->value('id_presentacion');
-
-            if ($idPrincipalActual !== null) {
-                foreach ($presentaciones as $indice => $fila) {
-                    if ((int) $fila['id_presentacion'] === (int) $idPrincipalActual) {
-                        return (int) $indice;
-                    }
-                }
-            }
-        }
-
-        if ($indiceCaja !== null) {
-            return (int) $indiceCaja;
-        }
-
-        if ($indiceUnidad !== null && count($presentaciones) === 1) {
-            return (int) $indiceUnidad;
-        }
-
-        return 0;
     }
 
     /**

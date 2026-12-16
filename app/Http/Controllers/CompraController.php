@@ -2,21 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Compra;
-use App\Models\Inventario;
-use App\Models\Lote;
 use App\Models\Producto;
 use App\Models\Proveedor;
 use App\Models\Sucursal;
+use App\Services\Compras\CompraService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CompraController extends Controller
 {
+    public function __construct(private readonly CompraService $compraService) {}
+
     /**
      * Redirige al listado unificado de entradas filtrado por compras.
      *
@@ -108,50 +107,12 @@ class CompraController extends Controller
 
         $this->validarFechasDeLotes($data['lotes']);
 
-        $compra = DB::transaction(function () use ($data, $request): Compra {
-            $compra = Compra::create([
-                'id_proveedor' => $data['id_proveedor'],
-                'id_sucursal' => $data['id_sucursal'],
-                'pedido_por' => $request->user()->id,
-                'recibido_por' => $request->user()->id,
-                'entregado_en' => now(),
-            ]);
-
-            foreach (array_values($data['lotes']) as $indice => $fila) {
-                $producto = Producto::query()->findOrFail((int) $fila['id_producto']);
-                $presentacion = $producto->presentacionParaLote();
-                $idPresentacion = $presentacion?->id_presentacion;
-                $unidades = $presentacion === null
-                    ? 1
-                    : max(1, (int) $presentacion->unidades);
-                $cantidadBase = (int) $fila['cantidad'] * $unidades;
-
-                $lote = Lote::create([
-                    'folio' => sprintf('C-%d-%d', $compra->id, $indice + 1),
-                    'stock_lote' => $cantidadBase,
-                    'id_compra' => $compra->id,
-                    'id_proveedor' => $compra->id_proveedor,
-                    'id_producto' => $producto->id,
-                    'id_presentacion' => $idPresentacion,
-                    'entregado_en' => $fila['fecha_entrada'],
-                    'fecha_caducidad' => $fila['fecha_caducidad'],
-                    'fecha_de_caducidad' => $fila['fecha_caducidad'],
-                ]);
-
-                $inventario = Inventario::firstOrCreate([
-                    'id_sucursal' => $data['id_sucursal'],
-                    'id_lote' => $lote->id,
-                ]);
-
-                if ($inventario->wasRecentlyCreated) {
-                    $inventario->fijarUnidadesIndividuales($cantidadBase);
-                }
-
-                $producto->sucursales()->syncWithoutDetaching([$data['id_sucursal']]);
-            }
-
-            return $compra;
-        });
+        $compra = $this->compraService->registrar(
+            (int) $data['id_proveedor'],
+            (int) $data['id_sucursal'],
+            $request->user()->id,
+            $data['lotes'],
+        );
 
         return redirect()->route('entradas-de-almacen.index', [
             'sucursal' => $data['id_sucursal'],

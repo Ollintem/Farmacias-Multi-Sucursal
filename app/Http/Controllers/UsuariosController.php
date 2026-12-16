@@ -9,6 +9,7 @@ use App\Models\Rol;
 use App\Models\RolPermiso;
 use App\Models\Sucursal;
 use App\Models\User;
+use App\Services\Usuarios\PermisoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -18,6 +19,8 @@ use Illuminate\View\View;
 
 class UsuariosController extends Controller
 {
+    public function __construct(private readonly PermisoService $permisoService) {}
+
     public function index(Request $request): View
     {
         $sucursales = Sucursal::orderBy('nombre_sucursal')->get();
@@ -190,7 +193,7 @@ class UsuariosController extends Controller
 
             $permisosInput = $request->input('permisos', []);
             if (is_array($permisosInput)) {
-                $this->sincronizarPermisosUsuario($usuario, $permisosInput);
+                $this->permisoService->sincronizarUsuario($usuario, $permisosInput);
             }
         });
 
@@ -231,7 +234,7 @@ class UsuariosController extends Controller
             'corte_ciego' => ['nullable', 'boolean'],
         ]);
 
-        $this->sincronizarPermisosUsuario($usuario, $data['permisos'] ?? []);
+        $this->permisoService->sincronizarUsuario($usuario, $data['permisos'] ?? []);
 
         CorteCiego::updateOrCreate(
             ['id_usuarios' => $usuario->id],
@@ -239,50 +242,6 @@ class UsuariosController extends Controller
         );
 
         return redirect()->route('usuarios.permisos', $usuario)->with('success', 'Permisos actualizados correctamente.');
-    }
-
-    /**
-     * Sincroniza los permisos personalizados del usuario.
-     *
-     * Si el módulo trae `heredar`, se elimina la configuración individual y el
-     * usuario vuelve a heredar los permisos de su rol. En caso contrario se
-     * guarda una fila propia, incluso si todos los flags son falsos, para que
-     * el override individual tenga prioridad sobre el rol.
-     *
-     * @param  array<int|string, mixed>  $permisosInput
-     */
-    private function sincronizarPermisosUsuario(User $usuario, array $permisosInput): void
-    {
-        $modulos = Modulo::orderBy('id')->get();
-
-        foreach ($modulos as $modulo) {
-            if (! array_key_exists($modulo->id, $permisosInput)) {
-                continue;
-            }
-
-            $flagsModulo = is_array($permisosInput[$modulo->id]) ? $permisosInput[$modulo->id] : [];
-
-            if (! empty($flagsModulo['heredar'])) {
-                PermisoActivado::where('id_usuario', $usuario->id)
-                    ->where('id_modulo', $modulo->id)
-                    ->delete();
-
-                continue;
-            }
-
-            PermisoActivado::updateOrCreate(
-                [
-                    'id_usuario' => $usuario->id,
-                    'id_modulo' => $modulo->id,
-                ],
-                [
-                    'puede_ver' => ! empty($flagsModulo['ver']),
-                    'puede_crear' => ! empty($flagsModulo['crear']),
-                    'puede_editar' => ! empty($flagsModulo['editar']),
-                    'puede_borrar' => ! empty($flagsModulo['borrar']),
-                ]
-            );
-        }
     }
 
     /**
@@ -407,7 +366,7 @@ class UsuariosController extends Controller
 
         $permisosInput = $request->input('permisos', []);
         if (is_array($permisosInput)) {
-            $this->sincronizarPermisosUsuario($usuario, $permisosInput);
+            $this->permisoService->sincronizarUsuario($usuario, $permisosInput);
         }
 
         return redirect()->route('usuarios.edit', $usuario)->with('success', 'Usuario actualizado correctamente.');
