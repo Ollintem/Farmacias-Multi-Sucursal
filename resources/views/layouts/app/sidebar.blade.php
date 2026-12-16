@@ -2,8 +2,53 @@
     <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
+        <style>
+            /* Barra de progreso global al navegar entre vistas */
+            .farma-nav-progress {
+                position: fixed;
+                inset: 0 0 auto 0;
+                z-index: 200;
+                height: 3px;
+                overflow: hidden;
+                pointer-events: none;
+                opacity: 0;
+                transition: opacity 0.2s ease;
+            }
+
+            .farma-nav-progress.is-active { opacity: 1; }
+
+            .farma-nav-progress span {
+                display: block;
+                width: 38%;
+                height: 100%;
+                border-radius: 9999px;
+                background: linear-gradient(90deg, #0e9384 0%, #34d399 55%, #a7f3d0 100%);
+                box-shadow: 0 0 14px rgba(52, 211, 153, 0.85);
+                animation: farma-nav-run 1.05s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+            }
+
+            @keyframes farma-nav-run {
+                from { transform: translateX(-110%); }
+                to { transform: translateX(365%); }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                .farma-nav-progress span { animation-duration: 2s; }
+            }
+        </style>
     </head>
     <body class="min-h-screen bg-[#e9efec] text-[#22332f] dark:bg-slate-900 dark:text-slate-100" x-data="{ currentDate: '' }" x-init="updateDate(); setInterval(updateDate, 60000)">
+        @php
+            // Se resuelven una sola vez por render: el sidebar consultaba la
+            // misma sucursal varias veces (escritorio y móvil).
+            $sidebarUsuario = auth()->user();
+            $sidebarSucursalId = session('active_sucursal_id', $sidebarUsuario?->id_sucursal);
+            $sidebarSucursalActual = $sidebarSucursalId ? \App\Models\Sucursal::find($sidebarSucursalId) : null;
+            $sidebarSucursalesActivas = \App\Models\Sucursal::where('es_activa', true)->orderBy('nombre_sucursal')->get();
+        @endphp
+
+        <div id="farma-nav-progress" class="farma-nav-progress" aria-hidden="true"><span></span></div>
+
         <flux:sidebar id="app-sidebar" sticky collapsible class="erp-sidebar erp-sidebar-v2 relative text-[#c3d4cf] dark:text-slate-300">
             {{-- Halos decorativos: dan profundidad al efecto de vidrio --}}
             <div class="erp-sidebar-glow pointer-events-none absolute inset-0 overflow-hidden">
@@ -14,7 +59,7 @@
 
             <flux:sidebar.header class="erp-sidebar-header !border-b-0">
                 <div class="flex w-full items-center gap-2">
-                    <flux:sidebar.brand name="FarmaERP" href="{{ route('dashboard') }}" wire:navigate class="erp-brand flex-1">
+                    <flux:sidebar.brand name="FarmaERP" href="{{ route('dashboard') }}" wire:navigate.hover class="erp-brand flex-1">
                         <x-slot name="logo" class="erp-logo flex aspect-square size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#12b3a1] via-[#0e9384] to-[#0b6f65] text-white shadow-lg shadow-emerald-950/40 ring-1 ring-white/20">
                             <span class="text-[12px] font-black tracking-widest">Rx</span>
                         </x-slot>
@@ -44,32 +89,32 @@
                     <p class="erp-nav-label">Operación</p>
                 @endif
                 @if($puedeVerModulo('Dashboard'))
-                <flux:sidebar.item icon="rectangle-group" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate data-erp-label="dashboard" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="rectangle-group" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate.hover data-erp-label="dashboard" style="--i: {{ $navIdx++ }}">
                     Dashboard
                 </flux:sidebar.item>
                 @endif
                 @if($puedeVerModulo('Punto de venta'))
-                <flux:sidebar.item icon="shopping-cart" :href="route('punto-venta.index')" :current="request()->routeIs('punto-venta.*')" wire:navigate data-erp-label="punto venta pos" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="shopping-cart" :href="route('punto-venta.index')" :current="request()->routeIs('punto-venta.*')" wire:navigate.hover data-erp-label="punto venta pos" style="--i: {{ $navIdx++ }}">
                     Punto de venta
                 </flux:sidebar.item>
                 @endif
                 @if($puedeVerModulo('Inventario'))
-                <flux:sidebar.item icon="cube" :href="route('inventario.productos')" :current="request()->routeIs('inventario.*')" wire:navigate data-erp-label="inventario stock productos lotes" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="cube" :href="route('inventario.productos')" :current="request()->routeIs('inventario.*')" wire:navigate.hover data-erp-label="inventario stock productos lotes" style="--i: {{ $navIdx++ }}">
                     Inventario
                 </flux:sidebar.item>
                 @endif
                 @if($puedeVerModulo('Entradas de almacén'))
-                <flux:sidebar.item icon="inbox-arrow-down" :href="route('entradas-de-almacen.index')" :current="request()->routeIs('entradas-de-almacen.*')" wire:navigate data-erp-label="entradas almacen compras traspasos" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="inbox-arrow-down" :href="route('entradas-de-almacen.index')" :current="request()->routeIs('entradas-de-almacen.*')" wire:navigate.hover data-erp-label="entradas almacen compras traspasos" style="--i: {{ $navIdx++ }}">
                     Entradas de almacén
                 </flux:sidebar.item>
                 @endif
                 @if($puedeVerModulo('Proveedores'))
-                <flux:sidebar.item icon="truck" :href="route('proveedores.index')" :current="request()->routeIs('proveedores.*')" wire:navigate data-erp-label="proveedores" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="truck" :href="route('proveedores.index')" :current="request()->routeIs('proveedores.*')" wire:navigate.hover data-erp-label="proveedores" style="--i: {{ $navIdx++ }}">
                     Proveedores
                 </flux:sidebar.item>
                 @endif
                 @if($puedeVerModulo('Caja'))
-                <flux:sidebar.item icon="wallet" :href="route('caja.index')" :current="request()->routeIs('caja.*')" wire:navigate data-erp-label="caja cortes" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="wallet" :href="route('caja.index')" :current="request()->routeIs('caja.*')" wire:navigate.hover data-erp-label="caja cortes" style="--i: {{ $navIdx++ }}">
                     Caja
                 </flux:sidebar.item>
                 @endif
@@ -78,23 +123,23 @@
                     <p class="erp-nav-label">Administración</p>
                 @endif
                 @if($puedeVerModulo('Sucursales'))
-                <flux:sidebar.item icon="building-storefront" :href="route('sucursales.index')" :current="request()->routeIs('sucursales.*')" wire:navigate data-erp-label="sucursales" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="building-storefront" :href="route('sucursales.index')" :current="request()->routeIs('sucursales.*')" wire:navigate.hover data-erp-label="sucursales" style="--i: {{ $navIdx++ }}">
                     Sucursales
                 </flux:sidebar.item>
                 @endif
                 @if($puedeVerModulo('Usuarios y roles'))
-                <flux:sidebar.item icon="user-group" :href="route('usuarios.index')" :current="request()->routeIs('usuarios.*')" wire:navigate data-erp-label="usuarios roles permisos" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="user-group" :href="route('usuarios.index')" :current="request()->routeIs('usuarios.*')" wire:navigate.hover data-erp-label="usuarios roles permisos" style="--i: {{ $navIdx++ }}">
                     Usuarios y roles
                 </flux:sidebar.item>
                 @endif
                 @if($puedeVerModulo('Reportes'))
-                <flux:sidebar.item icon="chart-bar-square" :href="route('reportes.index')" :current="request()->routeIs('reportes.*')" wire:navigate data-erp-label="reportes" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="chart-bar-square" :href="route('reportes.index')" :current="request()->routeIs('reportes.*')" wire:navigate.hover data-erp-label="reportes" style="--i: {{ $navIdx++ }}">
                     Reportes
                 </flux:sidebar.item>
                 @endif
                 @if($puedeVerModulo('Alertas'))
                 @php($alertasTotal = \App\Support\AlertasFeed::noLeidasCount((int) (session('active_sucursal_id', $usuarioActual?->id_sucursal ?? 0) ?: 0), $usuarioActual?->id))
-                <flux:sidebar.item icon="bell-alert" :href="route('alertas.index')" :current="request()->routeIs('alertas.*')" :badge="$alertasTotal > 0 ? $alertasTotal : null" wire:navigate data-erp-label="notificaciones alertas" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="bell-alert" :href="route('alertas.index')" :current="request()->routeIs('alertas.*')" :badge="$alertasTotal > 0 ? $alertasTotal : null" wire:navigate.hover data-erp-label="notificaciones alertas" style="--i: {{ $navIdx++ }}">
                     Notificaciones
                 </flux:sidebar.item>
                 @endif
@@ -108,24 +153,24 @@
                     {{-- Selector de Sucursal --}}
                     <flux:dropdown position="top" align="start" class="erp-user-menu w-full">
                         <flux:sidebar.profile
-                            :name="\App\Models\Sucursal::find(session('active_sucursal_id', auth()->user()?->id_sucursal))?->nombre_sucursal ?? 'Seleccionar sucursal'"
-                            :initials="\App\Models\Sucursal::find(session('active_sucursal_id', auth()->user()?->id_sucursal))?->nombre_sucursal ? \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(\App\Models\Sucursal::find(session('active_sucursal_id', auth()->user()?->id_sucursal))->nombre_sucursal, 0, 1)) : 'S'"
+                            :name="$sidebarSucursalActual?->nombre_sucursal ?? 'Seleccionar sucursal'"
+                            :initials="$sidebarSucursalActual?->nombre_sucursal ? \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($sidebarSucursalActual->nombre_sucursal, 0, 1)) : 'S'"
                             icon:trailing="chevrons-up-down"
                             class="w-full"
                         />
                         <flux:menu class="w-56">
-                            @foreach(\App\Models\Sucursal::where('es_activa', true)->orderBy('nombre_sucursal')->get() as $sucursal)
+                            @foreach($sidebarSucursalesActivas as $sucursal)
                                 <a
                                     href="{{ request()->fullUrlWithQuery(array_merge(request()->query(), ['sucursal' => $sucursal->id])) }}"
                                     class="flex items-center gap-2 px-3 py-2 text-sm text-[#d5e5e0] hover:bg-white/10 rounded-lg transition
-                                        {{ (session('active_sucursal_id', auth()->user()?->id_sucursal ?? '')) == $sucursal->id ? 'bg-[#0e9384]/25 text-white font-semibold' : '' }}"
+                                        {{ $sidebarSucursalId == $sucursal->id ? 'bg-[#0e9384]/25 text-white font-semibold' : '' }}"
                                     wire:navigate
                                 >
                                     <span class="w-5 h-5 flex items-center justify-center rounded bg-[#0e9384]/25 text-[#7fd7c8] text-xs font-bold">
                                         {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($sucursal->nombre_sucursal, 0, 1)) }}
                                     </span>
                                     <span class="truncate">{{ $sucursal->nombre_sucursal }}</span>
-                                    @if((session('active_sucursal_id', auth()->user()?->id_sucursal ?? '')) == $sucursal->id)
+                                    @if($sidebarSucursalId == $sucursal->id)
                                         <svg class="ml-auto w-4 h-4 text-[#7fd7c8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                                     @endif
                                 </a>
@@ -194,24 +239,24 @@
             {{-- Selector Sucursal Mobile (mismo estilo) --}}
             <flux:dropdown position="bottom" align="start" class="mr-2 erp-user-menu">
                 <flux:sidebar.profile
-                    :name="\App\Models\Sucursal::find(session('active_sucursal_id', auth()->user()?->id_sucursal))?->nombre_sucursal ?? 'Seleccionar sucursal'"
-                    :initials="\App\Models\Sucursal::find(session('active_sucursal_id', auth()->user()?->id_sucursal))?->nombre_sucursal ? \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(\App\Models\Sucursal::find(session('active_sucursal_id', auth()->user()?->id_sucursal))->nombre_sucursal, 0, 1)) : 'S'"
+                    :name="$sidebarSucursalActual?->nombre_sucursal ?? 'Seleccionar sucursal'"
+                    :initials="$sidebarSucursalActual?->nombre_sucursal ? \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($sidebarSucursalActual->nombre_sucursal, 0, 1)) : 'S'"
                     icon:trailing="chevrons-up-down"
                 />
 
                 <flux:menu class="w-48">
-                    @foreach(\App\Models\Sucursal::where('es_activa', true)->orderBy('nombre_sucursal')->get() as $sucursal)
+                    @foreach($sidebarSucursalesActivas as $sucursal)
                         <a
                             href="{{ request()->fullUrlWithQuery(array_merge(request()->query(), ['sucursal' => $sucursal->id])) }}"
                             class="flex items-center gap-2 px-3 py-2 text-sm text-[#d5e5e0] hover:bg-white/10 rounded-lg transition
-                                {{ (session('active_sucursal_id', auth()->user()?->id_sucursal ?? '')) == $sucursal->id ? 'bg-[#0e9384]/25 text-white font-semibold' : '' }}"
+                                {{ $sidebarSucursalId == $sucursal->id ? 'bg-[#0e9384]/25 text-white font-semibold' : '' }}"
                             wire:navigate
                         >
                             <span class="w-5 h-5 flex items-center justify-center rounded bg-[#0e9384]/25 text-[#7fd7c8] text-xs font-bold">
                                 {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($sucursal->nombre_sucursal, 0, 1)) }}
                             </span>
                             <span class="truncate">{{ $sucursal->nombre_sucursal }}</span>
-                            @if((session('active_sucursal_id', auth()->user()?->id_sucursal ?? '')) == $sucursal->id)
+                            @if($sidebarSucursalId == $sucursal->id)
                                 <svg class="ml-auto w-4 h-4 text-[#7fd7c8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                             @endif
                         </a>
@@ -897,6 +942,73 @@
                 <flux:toast />
             </flux:toast.group>
         @endpersist
+
+        <script>
+            // Barra superior de progreso durante la navegación: da feedback
+            // inmediato mientras el servidor prepara la vista y se oculta al
+            // terminar (wire:navigate o carga completa de página).
+            (() => {
+                if (window.__farmaNavProgressInit) return;
+                window.__farmaNavProgressInit = true;
+
+                const barra = () => document.getElementById('farma-nav-progress');
+                let ocultarTimer = null;
+
+                const mostrar = () => {
+                    const el = barra();
+                    if (!el) return;
+                    clearTimeout(ocultarTimer);
+                    el.classList.add('is-active');
+                };
+
+                const ocultar = () => {
+                    const el = barra();
+                    if (!el) return;
+                    clearTimeout(ocultarTimer);
+                    ocultarTimer = setTimeout(() => el.classList.remove('is-active'), 220);
+                };
+
+                document.addEventListener('livewire:navigating', mostrar);
+                document.addEventListener('livewire:navigated', ocultar);
+                document.addEventListener('livewire:navigate', mostrar);
+
+                // Enlaces que no usan wire:navigate (pills, paginación, etc.).
+                document.addEventListener('click', (evento) => {
+                    if (evento.defaultPrevented) return;
+
+                    const objetivo = evento.target instanceof Element ? evento.target : null;
+                    const enlace = objetivo?.closest('a[href]');
+                    if (!enlace) return;
+                    if (enlace.target === '_blank' || enlace.hasAttribute('download')) return;
+                    if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey || evento.button !== 0) return;
+
+                    const href = enlace.getAttribute('href') || '';
+                    if (href === '' || href === '#' || href.startsWith('javascript:')) return;
+
+                    const destino = new URL(enlace.href, window.location.href);
+                    if (destino.origin !== window.location.origin) return;
+                    if (destino.pathname === window.location.pathname
+                        && destino.search === window.location.search
+                        && destino.hash) {
+                        return;
+                    }
+
+                    mostrar();
+                }, true);
+
+                // Formularios con navegación completa (logout, filtros GET).
+                document.addEventListener('submit', (evento) => {
+                    if (evento.defaultPrevented) return;
+                    const formulario = evento.target;
+                    if (!(formulario instanceof HTMLFormElement)) return;
+                    if (formulario.closest('[wire\\:id]') || formulario.hasAttribute('wire:submit')) return;
+
+                    mostrar();
+                }, true);
+
+                window.addEventListener('pageshow', ocultar);
+            })();
+        </script>
 
         @fluxScripts
     </body>

@@ -56,6 +56,15 @@ class CampanaNotificaciones extends Component
         // turno venció la tolerancia (respaldo del comando programado).
         CierreCajaTurno::procesar($sucursalId);
 
+        // Con el panel cerrado solo se refresca el globo (cacheado); la lista
+        // completa se carga al abrir la campana para no reconstruir el feed
+        // cada 30 segundos.
+        $this->noLeidas = AlertasFeed::noLeidasCount($sucursalId, $user->id);
+
+        if (! $this->abierto) {
+            return;
+        }
+
         $listado = AlertasFeed::listado($sucursalId, $user->id);
         $this->noLeidas = collect($listado)->where('leida', false)->count();
         $this->avisos = array_slice(array_map(function (array $aviso): array {
