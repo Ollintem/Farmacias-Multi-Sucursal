@@ -3,10 +3,9 @@
 namespace App\Services\Ventas;
 
 use App\Models\CorteCaja;
-use App\Models\Inventario;
 use App\Models\Pago;
 use App\Models\Venta;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\Inventarios\StockService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -19,11 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 class VentaService
 {
-    /**
-     * Expresión SQL de la fecha efectiva de un lote: `fecha_de_caducidad` con
-     * respaldo a `fecha_caducidad` (misma regla que Lote::estaCaducado()).
-     */
-    private const FECHA_EFECTIVA_LOTE = 'COALESCE(lotes.fecha_de_caducidad, lotes.fecha_caducidad)';
+    public function __construct(private readonly StockService $stockService) {}
 
     /**
      * Registra una venta completa en una única transacción.
@@ -68,7 +63,7 @@ class VentaService
                     'precio_unidad' => $item['precio'],
                 ]);
 
-                $this->consumirStockFefo($idSucursal, (int) $item['producto_id'], $this->unidadesRequeridas($item));
+                $this->stockService->consumirFefo($idSucursal, (int) $item['producto_id'], $this->unidadesRequeridas($item));
             }
 
             return $venta;
@@ -135,63 +130,5 @@ class VentaService
             : 1;
 
         return (int) $item['cantidad'] * $unidades;
-    }
-
-    /**
-     * Consume inventario de la sucursal por FEFO entre lotes no caducados:
-     * primero el lote vigente más cercano a caducar. Lanza RuntimeException
-     * cuando el stock vigente no alcanza.
-     *
-     * @throws \RuntimeException Cuando el inventario de la sucursal no alcanza.
-     */
-    private function consumirStockFefo(int $idSucursal, int $idProducto, int $unidades): void
-    {
-        $query = Inventario::query()
-            ->join('lotes', 'lotes.id', '=', 'inventario.id_lote')
-            ->where('inventario.id_sucursal', $idSucursal)
-            ->where('lotes.id_producto', $idProducto)
-            ->where('inventario.stock_individual', '>', 0);
-
-        $this->excluirLotesCaducados($query);
-
-        $filas = $query
-            ->orderByRaw(self::FECHA_EFECTIVA_LOTE.' ASC')
-            ->select('inventario.*')
-            ->lockForUpdate()
-            ->get();
-
-        $disponible = (int) $filas->sum('stock_individual');
-
-        if ($disponible < $unidades) {
-            throw new \RuntimeException("Stock insuficiente en la sucursal. Disponible: {$disponible} uds, solicitado: {$unidades} uds.");
-        }
-
-        $restante = $unidades;
-
-        foreach ($filas as $fila) {
-            if ($restante <= 0) {
-                break;
-            }
-
-            $tomar = min((int) $fila->stock_individual, $restante);
-            $fila->ajustarUnidadesIndividuales(-$tomar);
-            $restante -= $tomar;
-        }
-    }
-
-    /**
-     * Excluye los lotes caducados con la regla de Lote::estaCaducado().
-     *
-     * @param  Builder<Inventario>  $query
-     */
-    private function excluirLotesCaducados(Builder $query): void
-    {
-        $hoy = now()->toDateString();
-
-        $query->where(function (Builder $sub) use ($hoy) {
-            $sub->whereNull('lotes.fecha_de_caducidad')
-                ->whereNull('lotes.fecha_caducidad')
-                ->orWhereRaw(self::FECHA_EFECTIVA_LOTE.' > ?', [$hoy]);
-        });
     }
 }

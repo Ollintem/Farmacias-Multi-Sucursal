@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Inventario;
 use App\Models\Lote;
-use App\Models\Merma;
 use App\Models\Proveedor;
 use App\Models\Sucursal;
 use App\Models\Traspaso;
+use App\Services\Inventarios\LoteService;
 use App\Services\InventarioService;
 use App\Support\EstadoCaducidad;
 use Carbon\Carbon;
@@ -20,7 +20,10 @@ use Illuminate\View\View;
 
 class LotesController extends Controller
 {
-    public function __construct(private readonly InventarioService $inventarioService) {}
+    public function __construct(
+        private readonly InventarioService $inventarioService,
+        private readonly LoteService $loteService
+    ) {}
 
     /**
      * Muestra lotes y su producto asociado, filtrados por sucursal vía inventario.
@@ -201,36 +204,14 @@ class LotesController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($lote, $data, $unidades, $request) {
-            $fila = Inventario::query()
-                ->where('id_sucursal', $data['sucursal'])
-                ->where('id_lote', $lote->id)
-                ->lockForUpdate()
-                ->first();
-
-            if ($fila === null) {
-                throw ValidationException::withMessages([
-                    'cantidad' => 'El lote no tiene existencia registrada en esta sucursal.',
-                ]);
-            }
-
-            if ($fila->stock_individual < $unidades) {
-                throw ValidationException::withMessages([
-                    'cantidad' => "La cantidad ({$unidades}) supera el restante ({$fila->stock_individual}) en esta sucursal.",
-                ]);
-            }
-
-            $fila->ajustarUnidadesIndividuales(-$unidades);
-
-            Merma::create([
-                'id_sucursal' => $data['sucursal'],
-                'id_lote' => $lote->id,
-                'cantidad' => $unidades,
-                'motivo' => $data['motivo'],
-                'nota' => $data['nota'] ?? null,
-                'id_usuario' => $request->user()->id,
-            ]);
-        });
+        $this->loteService->darDeBaja(
+            $lote->id,
+            (int) $data['sucursal'],
+            $unidades,
+            $data['motivo'],
+            $data['nota'] ?? null,
+            $request->user()->id,
+        );
 
         return redirect()
             ->route('lotes.index', ['sucursal' => $data['sucursal']])
@@ -295,23 +276,7 @@ class LotesController extends Controller
      */
     public function anular(Lote $lote): RedirectResponse
     {
-        [$anulado, $mensaje] = DB::transaction(function () use ($lote) {
-            $vigente = Lote::query()->whereKey($lote->id)->lockForUpdate()->firstOrFail();
-
-            if ($vigente->anulado_en !== null) {
-                return [false, "El lote {$vigente->folio} ya está anulado."];
-            }
-
-            $existencias = (int) Inventario::where('id_lote', $vigente->id)->sum('stock_individual');
-
-            if ($existencias > 0) {
-                return [false, "No se puede anular el lote {$vigente->folio}: aún tiene {$existencias} unidades en existencia. Da de baja las unidades primero."];
-            }
-
-            $vigente->update(['anulado_en' => now()]);
-
-            return [true, "El lote {$vigente->folio} quedó anulado."];
-        });
+        [$anulado, $mensaje] = $this->loteService->anular($lote);
 
         return back()->with($anulado ? 'success' : 'error', $mensaje);
     }

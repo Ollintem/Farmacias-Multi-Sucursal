@@ -12,10 +12,10 @@ use App\Models\ProductoPresentacion;
 use App\Models\Sucursal;
 use App\Models\TipoAlerta;
 use App\Models\Venta;
+use App\Services\Inventarios\StockService;
 use App\Services\InventarioService;
 use App\Services\Ventas\VentaService;
 use App\Support\StockGlobal;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -46,12 +46,6 @@ use Livewire\Component;
 #[Title('Punto de venta')]
 class PuntoDeVenta extends Component
 {
-    /**
-     * Expresión SQL de la fecha efectiva de un lote: `fecha_de_caducidad` con
-     * respaldo a `fecha_caducidad` (misma regla que Lote::estaCaducado()).
-     */
-    private const FECHA_EFECTIVA_LOTE = 'COALESCE(lotes.fecha_de_caducidad, lotes.fecha_caducidad)';
-
     public string $busqueda = '';
 
     public string $filtroPresentacion = '';
@@ -295,27 +289,19 @@ class PuntoDeVenta extends Component
     /**
      * Unidades disponibles de un producto en la sucursal activa.
      *
-     * Solo cuenta lotes no caducados (misma regla que Lote::estaCaducado()):
-     * el stock caducado no es vendible.
-     *
-     * Entrada: id del producto.
-     * Salida: suma del inventario de la sucursal en sus lotes vigentes.
+     * Delega en StockService para centralizar la regla de lotes caducados.
      */
     private function stockDisponibleEnSucursal(int $productoId): int
     {
-        $sucursalId = (int) (session('active_sucursal_id') ?? 0);
+        return app(StockService::class)->stockDisponible($this->sucursalActivaId(), $productoId);
+    }
 
-        if ($sucursalId <= 0) {
-            return 0;
-        }
-
-        $query = Inventario::forSucursal($sucursalId)
-            ->join('lotes', 'lotes.id', '=', 'inventario.id_lote')
-            ->where('lotes.id_producto', $productoId);
-
-        $this->excluirLotesCaducados($query);
-
-        return (int) $query->sum('inventario.stock_individual');
+    /**
+     * Id de la sucursal activa con la que opera el punto de venta.
+     */
+    private function sucursalActivaId(): int
+    {
+        return (int) (session('active_sucursal_id') ?? 0);
     }
 
     public function getCantidadProductosProperty(): int
@@ -904,7 +890,7 @@ class PuntoDeVenta extends Component
                 referenciaTarjeta: $this->referenciaTarjeta,
             );
 
-            $caducadasIgnoradas = $this->unidadesCaducadasIgnoradas((int) $sucursalId, array_values(array_unique(array_column($this->carrito, 'producto_id'))));
+            $caducadasIgnoradas = app(StockService::class)->unidadesCaducadasIgnoradas((int) $sucursalId, array_values(array_unique(array_column($this->carrito, 'producto_id'))));
 
             try {
                 $tipoVentas = TipoAlerta::where('nombre', 'VENTAS_RESUMEN')->first();
@@ -1164,51 +1150,6 @@ class PuntoDeVenta extends Component
     }
 
     /**
-     * Excluye los lotes caducados con la regla de Lote::estaCaducado(): la
-     * fecha efectiva pasada cuenta como caducada —el propio día de caducidad
-     * ya se considera caducado— y un lote sin fecha no se excluye.
-     *
-     * Entrada: consulta de inventario unida a lotes.
-     * Salida: void (la consulta se filtra en el lugar).
-     *
-     * @param  Builder<Inventario>  $query
-     */
-    private function excluirLotesCaducados(Builder $query): void
-    {
-        $hoy = now()->toDateString();
-
-        $query->where(function (Builder $sub) use ($hoy) {
-            $sub->whereNull('lotes.fecha_de_caducidad')
-                ->whereNull('lotes.fecha_caducidad')
-                ->orWhereRaw(self::FECHA_EFECTIVA_LOTE.' > ?', [$hoy]);
-        });
-    }
-
-    /**
-     * Unidades de la sucursal que quedaron sin vender por estar en lotes
-     * caducados, para los productos de la venta recién confirmada.
-     *
-     * Entrada: id de la sucursal y lista de ids de producto vendidos.
-     * Salida: suma de inventario con stock > 0 en lotes ya caducados.
-     *
-     * @param  array<int, int>  $productoIds
-     */
-    private function unidadesCaducadasIgnoradas(int $sucursalId, array $productoIds): int
-    {
-        if ($sucursalId <= 0 || $productoIds === []) {
-            return 0;
-        }
-
-        return (int) Inventario::forSucursal($sucursalId)
-            ->join('lotes', 'lotes.id', '=', 'inventario.id_lote')
-            ->whereIn('lotes.id_producto', $productoIds)
-            ->where('inventario.stock_individual', '>', 0)
-            ->whereRaw(self::FECHA_EFECTIVA_LOTE.' IS NOT NULL')
-            ->whereRaw(self::FECHA_EFECTIVA_LOTE.' <= ?', [now()->toDateString()])
-            ->sum('inventario.stock_individual');
-    }
-
-    /**
      * Avisa por toast que un producto no se pudo agregar por falta de stock.
      *
      * Distingue el caso "solo lotes caducados" del "sin existencias" simple.
@@ -1239,25 +1180,10 @@ class PuntoDeVenta extends Component
     /**
      * Indica si el producto aún tiene inventario en la sucursal pero
      * todo su stock está en lotes ya caducados.
-     *
-     * Entrada: id del producto.
-     * Salida: true cuando existe inventario y todo caducado.
      */
     private function hayLotesCaducadosConStock(int $productoId): bool
     {
-        $sucursalId = (int) (session('active_sucursal_id') ?? 0);
-
-        if ($sucursalId <= 0) {
-            return false;
-        }
-
-        return Inventario::forSucursal($sucursalId)
-            ->join('lotes', 'lotes.id', '=', 'inventario.id_lote')
-            ->where('lotes.id_producto', $productoId)
-            ->where('inventario.stock_individual', '>', 0)
-            ->whereRaw(self::FECHA_EFECTIVA_LOTE.' IS NOT NULL')
-            ->whereRaw(self::FECHA_EFECTIVA_LOTE.' <= ?', [now()->toDateString()])
-            ->exists();
+        return app(StockService::class)->hayLotesCaducadosConStock($this->sucursalActivaId(), $productoId);
     }
 
     /**
