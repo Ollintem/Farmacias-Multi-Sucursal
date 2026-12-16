@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Alerta;
 use App\Models\CorteCaja;
 use App\Models\CorteCiego;
-use App\Models\MovimientoCaja;
 use App\Models\Sucursal;
-use App\Models\TipoAlerta;
 use App\Models\User;
-use App\Models\Venta;
+use App\Services\Ventas\CorteCajaService;
 use App\Support\CierreCajaTurno;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +23,8 @@ class CajaController extends Controller
         'Matutino' => 'Mañana',
         'Vespertino' => 'Tarde',
     ];
+
+    public function __construct(private readonly CorteCajaService $corteCajaService) {}
 
     /**
      * Panel principal de caja: cortes abiertos y operación diaria (sin historial para aligerar).
@@ -67,16 +66,7 @@ class CajaController extends Controller
         }
 
         // Resumen del día para la sucursal
-        $resumenHoy = null;
-        if ($sucursal) {
-            $hoyInicio = now()->startOfDay();
-            $ventasHoy = Venta::where('id_sucursal', $sucursal->id)->where('creado_en', '>=', $hoyInicio)->with('pago')->get();
-            $totalHoy = (float) $ventasHoy->sum('total');
-            $efectivoHoy = (float) $ventasHoy->filter(fn (Venta $v) => strcasecmp($v->pago->metodo, 'Efectivo') === 0)->sum('total');
-            $tarjetaHoy = (float) $ventasHoy->filter(fn (Venta $v) => strcasecmp($v->pago->metodo, 'Tarjeta') === 0)->sum('total');
-            $transferenciaHoy = (float) $ventasHoy->filter(fn (Venta $v) => strcasecmp($v->pago->metodo, 'Transferencia') === 0)->sum('total');
-            $resumenHoy = compact('ventasHoy', 'totalHoy', 'efectivoHoy', 'tarjetaHoy', 'transferenciaHoy');
-        }
+        $resumenHoy = $sucursal ? $this->corteCajaService->resumenDelDia($sucursal->id) : null;
 
         return view('pages.caja.index', compact('sucursal', 'sucursales', 'cortesAbiertos', 'miCorte', 'esCorteCiego', 'resumenHoy', 'sucursalId', 'historialCount'));
     }
@@ -198,34 +188,13 @@ class CajaController extends Controller
             return back()->with('error', "Ya existe una caja abierta «{$data['caja']}» en turno {$data['turno']} para {$sucursal->nombre_sucursal}. Cierra ese corte antes de abrir otro igual.");
         }
 
-        $corte = CorteCaja::create([
-            'id_sucursal' => $sucursal->id,
-            'id_usuario' => $request->user()->id,
-            'caja' => $data['caja'],
-            'turno' => $data['turno'],
-            'efectivo_inicial' => $data['efectivo_inicial'],
-            'efectivo_declarado' => 0,
-            'efectivo_esperado' => $data['efectivo_inicial'],
-            'diferencia' => 0,
-            'fecha_inicio' => now(),
-            'estado' => 'abierto',
-        ]);
-
-        // Notificación inmediata de caja activada
-        try {
-            $tipoCaja = TipoAlerta::where('nombre', 'CIERRE_CAJA')->first();
-            if ($tipoCaja) {
-                Alerta::create([
-                    'id_tipo_alerta' => $tipoCaja->id,
-                    'id_sucursal' => $sucursal->id,
-                    'entidad_tipo' => 'corte_caja',
-                    'entidad_id' => $corte->id,
-                    'estado' => Alerta::ESTADO_ACTIVA,
-                ]);
-            }
-        } catch (\Throwable $e) {
-            // No bloquear el flujo si falla la notificación
-        }
+        $corte = $this->corteCajaService->abrir(
+            $sucursal,
+            $request->user()->id,
+            $data['caja'],
+            $data['turno'],
+            (float) $data['efectivo_inicial'],
+        );
 
         $mensaje = "Caja «{$data['caja']}» abierta en {$sucursal->nombre_sucursal} — turno {$data['turno']} con $".number_format((float) $data['efectivo_inicial'], 2).' inicial.';
 
@@ -253,13 +222,13 @@ class CajaController extends Controller
             'motivo' => ['nullable', 'string', 'max:255'],
         ]);
 
-        MovimientoCaja::create([
-            'id_corte_caja' => $corte->id,
-            'id_usuario' => $request->user()->id,
-            'tipo' => $data['tipo'],
-            'monto' => $data['monto'],
-            'motivo' => $data['motivo'] ?? null,
-        ]);
+        $this->corteCajaService->registrarMovimiento(
+            $corte,
+            $request->user()->id,
+            $data['tipo'],
+            (float) $data['monto'],
+            $data['motivo'] ?? null,
+        );
 
         $etiqueta = $data['tipo'] === 'ingreso' ? 'Ingreso' : 'Retiro';
 
@@ -280,18 +249,10 @@ class CajaController extends Controller
             'redirect_to' => ['nullable', 'string', 'in:punto-venta,caja'],
         ]);
 
-        $esperado = $corte->efectivoEsperado();
-        $declarado = (float) $data['efectivo_declarado'];
-        $diferencia = round($declarado - $esperado, 2);
-
-        $corte->update([
-            'efectivo_declarado' => $declarado,
-            'efectivo_esperado' => $esperado,
-            'diferencia' => $diferencia,
-            'fecha_cierre' => now(),
-            'estado' => 'cerrado',
-            'cierre_automatico' => false,
-        ]);
+        $resultado = $this->corteCajaService->cerrar($corte, (float) $data['efectivo_declarado']);
+        $esperado = $resultado['esperado'];
+        $declarado = $resultado['declarado'];
+        $diferencia = $resultado['diferencia'];
 
         $mensaje = $diferencia === 0.0
             ? "Caja «{$corte->caja}» cerrada sin diferencia. Esperado y declarado: $".number_format($esperado, 2).'.'

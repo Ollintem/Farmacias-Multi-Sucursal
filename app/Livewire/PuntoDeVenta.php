@@ -6,7 +6,6 @@ use App\Models\Alerta;
 use App\Models\ConfiguracionBancaria;
 use App\Models\CorteCaja;
 use App\Models\Inventario;
-use App\Models\Pago;
 use App\Models\PresentacionProducto;
 use App\Models\Producto;
 use App\Models\ProductoPresentacion;
@@ -14,6 +13,7 @@ use App\Models\Sucursal;
 use App\Models\TipoAlerta;
 use App\Models\Venta;
 use App\Services\InventarioService;
+use App\Services\Ventas\VentaService;
 use App\Support\StockGlobal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -894,54 +894,15 @@ class PuntoDeVenta extends Component
                 }
             }
 
-            $folio = 'V-'.date('Ymd').'-'.str_pad((string) (Venta::count() + 1), 5, '0', STR_PAD_LEFT);
-
-            $resultado = DB::transaction(function () use ($folio, $sucursalId, $corteActivo) {
-                $pagoPrincipal = null;
-                $pagosAdicionales = [];
-                switch ($this->metodoPago) {
-                    case 'efectivo':
-                        $pagoPrincipal = Pago::create(['monto' => $this->total, 'metodo' => 'Efectivo', 'estado' => 'Completado', 'referencia' => 'EF-'.$folio]);
-                        break;
-                    case 'tarjeta':
-                        $pagoPrincipal = Pago::create(['monto' => $this->total, 'metodo' => 'Tarjeta', 'estado' => 'Completado', 'referencia' => trim($this->referenciaTarjeta) !== '' ? trim($this->referenciaTarjeta) : 'TJ-'.$folio]);
-                        break;
-                    case 'transferencia':
-                        $pagoPrincipal = Pago::create(['monto' => $this->total, 'metodo' => 'Transferencia', 'estado' => 'Completado', 'referencia' => 'TR-'.$folio]);
-                        break;
-                    case 'mixto':
-                        if ($this->pagoMixto['efectivo'] > 0) {
-                            $pagosAdicionales[] = Pago::create(['monto' => $this->pagoMixto['efectivo'], 'metodo' => 'Efectivo', 'estado' => 'Completado', 'referencia' => 'EF-'.$folio]);
-                        }
-                        if ($this->pagoMixto['tarjeta'] > 0) {
-                            $pagosAdicionales[] = Pago::create(['monto' => $this->pagoMixto['tarjeta'], 'metodo' => 'Tarjeta', 'estado' => 'Completado', 'referencia' => 'TJ-'.$folio]);
-                        }
-                        if ($this->pagoMixto['transferencia'] > 0) {
-                            $pagosAdicionales[] = Pago::create(['monto' => $this->pagoMixto['transferencia'], 'metodo' => 'Transferencia', 'estado' => 'Completado', 'referencia' => 'TR-'.$folio]);
-                        }
-                        $pagoPrincipal = $pagosAdicionales[0] ?? null;
-                        break;
-                }
-                if (! $pagoPrincipal) {
-                    throw new \Exception('No se pudo registrar el pago.');
-                }
-                $venta = Venta::create([
-                    'id_sucursal' => (int) $sucursalId,
-                    'id_corte_caja' => $corteActivo->id,
-                    'folio' => $folio,
-                    'descuento' => 0,
-                    'total' => $this->total,
-                    'id_pago' => $pagoPrincipal->id,
-                    'estado' => 'Completada',
-                ]);
-                foreach ($this->carrito as $item) {
-                    $venta->productos()->attach($item['producto_id'], ['cantidad' => $item['cantidad'], 'precio_unidad' => $item['precio']]);
-                    $unidades = $this->unidadesRequeridas($item);
-                    $this->consumirStockFefo((int) $sucursalId, $item['producto_id'], $unidades);
-                }
-
-                return $venta;
-            });
+            $resultado = app(VentaService::class)->registrar(
+                idSucursal: (int) $sucursalId,
+                corte: $corteActivo,
+                metodoPago: $this->metodoPago,
+                total: $this->total,
+                carrito: $this->carrito,
+                pagoMixto: $this->pagoMixto,
+                referenciaTarjeta: $this->referenciaTarjeta,
+            );
 
             $caducadasIgnoradas = $this->unidadesCaducadasIgnoradas((int) $sucursalId, array_values(array_unique(array_column($this->carrito, 'producto_id'))));
 
@@ -1200,51 +1161,6 @@ class PuntoDeVenta extends Component
         ];
         $this->mostrandoTicket = true;
         $this->abriendoCobro = false;
-    }
-
-    /**
-     * Consume inventario de la sucursal por FEFO entre lotes no caducados:
-     * primero el lote vigente más cercano a caducar. Lanza RuntimeException
-     * cuando el stock vigente no alcanza.
-     *
-     * Entrada: id de la sucursal, id del producto y unidades a consumir.
-     * Salida: void.
-     *
-     * @throws \RuntimeException Cuando el inventario de la sucursal no alcanza.
-     */
-    private function consumirStockFefo(int $sucursalId, int $productoId, int $unidades): void
-    {
-        $query = Inventario::query()
-            ->join('lotes', 'lotes.id', '=', 'inventario.id_lote')
-            ->where('inventario.id_sucursal', $sucursalId)
-            ->where('lotes.id_producto', $productoId)
-            ->where('inventario.stock_individual', '>', 0);
-
-        $this->excluirLotesCaducados($query);
-
-        $filas = $query
-            ->orderByRaw(self::FECHA_EFECTIVA_LOTE.' ASC')
-            ->select('inventario.*')
-            ->lockForUpdate()
-            ->get();
-
-        $disponible = (int) $filas->sum('stock_individual');
-
-        if ($disponible < $unidades) {
-            throw new \RuntimeException("Stock insuficiente en la sucursal. Disponible: {$disponible} uds, solicitado: {$unidades} uds.");
-        }
-
-        $restante = $unidades;
-
-        foreach ($filas as $fila) {
-            if ($restante <= 0) {
-                break;
-            }
-
-            $tomar = min((int) $fila->stock_individual, $restante);
-            $fila->ajustarUnidadesIndividuales(-$tomar);
-            $restante -= $tomar;
-        }
     }
 
     /**
