@@ -8,7 +8,7 @@ use App\Models\Rol;
 use App\Models\Sucursal;
 use App\Models\User;
 use App\Models\Venta;
-use App\Services\DetallesVentasService;
+use App\Services\Ventas\DetallesVentasService;
 use Livewire\Livewire;
 
 /**

@@ -3,8 +3,8 @@
 namespace App\Livewire\Reportes;
 
 use App\Models\User;
-use App\Services\DetallesVentasService;
-use App\Services\VentasReporteService;
+use App\Services\Ventas\DetallesVentasService;
+use App\Services\Ventas\VentasReporteService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\On;

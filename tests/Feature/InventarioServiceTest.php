@@ -9,7 +9,7 @@ use App\Models\ProductoPresentacion;
 use App\Models\Rol;
 use App\Models\Sucursal;
 use App\Models\User;
-use App\Services\InventarioService;
+use App\Services\Inventarios\InventarioService;
 use Carbon\Carbon;
 
 /**

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Ventas;
 
 use App\Models\Sucursal;
 use App\Models\User;

@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use App\Models\Traspaso;
-use App\Services\InventarioService;
+use App\Services\Inventarios\InventarioService;
 
 class AlertasResumen
 {

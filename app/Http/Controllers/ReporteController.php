@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Sucursal;
 use App\Models\User;
-use App\Services\VentasReporteService;
+use App\Services\Ventas\VentasReporteService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;

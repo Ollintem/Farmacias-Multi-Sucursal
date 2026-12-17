@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Inventario;
 use App\Models\Producto;
 use App\Models\Sucursal;
-use App\Services\InventarioService;
+use App\Services\Inventarios\InventarioService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 

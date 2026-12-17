@@ -11,7 +11,7 @@ use App\Models\Producto;
 use App\Models\TipoAlerta;
 use App\Models\Traspaso;
 use App\Models\Venta;
-use App\Services\InventarioService;
+use App\Services\Inventarios\InventarioService;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;

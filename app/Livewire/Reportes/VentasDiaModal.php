@@ -4,7 +4,7 @@ namespace App\Livewire\Reportes;
 
 use App\Models\User;
 use App\Models\Venta;
-use App\Services\VentasReporteService;
+use App\Services\Ventas\VentasReporteService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\On;

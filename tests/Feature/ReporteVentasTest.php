@@ -6,7 +6,7 @@ use App\Models\Rol;
 use App\Models\Sucursal;
 use App\Models\User;
 use App\Models\Venta;
-use App\Services\VentasReporteService;
+use App\Services\Ventas\VentasReporteService;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;

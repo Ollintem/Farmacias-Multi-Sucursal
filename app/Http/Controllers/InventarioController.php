@@ -8,7 +8,7 @@ use App\Models\Lote;
 use App\Models\PresentacionProducto;
 use App\Models\Producto;
 use App\Models\Sucursal;
-use App\Services\InventarioService;
+use App\Services\Inventarios\InventarioService;
 use App\Services\Productos\ProductoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

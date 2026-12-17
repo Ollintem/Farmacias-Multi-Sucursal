@@ -4,7 +4,7 @@
     $interactivo = $interactivo ?? false;
     $vistaPorDias = $interactivo && in_array(
         $reporte['tipo'],
-        [\App\Services\VentasReporteService::TIPO_SEMANA, \App\Services\VentasReporteService::TIPO_MES],
+        [\App\Services\Ventas\VentasReporteService::TIPO_SEMANA, \App\Services\Ventas\VentasReporteService::TIPO_MES],
         true
     );
 @endphp

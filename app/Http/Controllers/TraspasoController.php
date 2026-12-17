@@ -6,7 +6,7 @@ use App\Models\Inventario;
 use App\Models\Lote;
 use App\Models\Sucursal;
 use App\Models\Traspaso;
-use App\Services\InventarioService;
+use App\Services\Inventarios\InventarioService;
 use App\Services\Traspasos\TraspasoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;

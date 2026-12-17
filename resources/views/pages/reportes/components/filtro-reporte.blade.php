@@ -8,9 +8,9 @@
         'sucursal' => $filtros['sucursal'] ?? '',
     ];
 
-    if ($filtros['tipo'] === \App\Services\VentasReporteService::TIPO_DIA) {
+    if ($filtros['tipo'] === \App\Services\Ventas\VentasReporteService::TIPO_DIA) {
         $parametrosPdf['fecha'] = $filtros['fecha'];
-    } elseif ($filtros['tipo'] === \App\Services\VentasReporteService::TIPO_SEMANA) {
+    } elseif ($filtros['tipo'] === \App\Services\Ventas\VentasReporteService::TIPO_SEMANA) {
         $parametrosPdf['semana'] = $filtros['semana'];
     } else {
         $parametrosPdf['mes'] = $filtros['mes'];

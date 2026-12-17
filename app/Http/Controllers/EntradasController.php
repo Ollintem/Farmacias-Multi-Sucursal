@@ -205,8 +205,8 @@ class EntradasController extends Controller
             'unidades' => (int) $traspaso->detalles->sum('cantidad'),
             'detalles' => $traspaso->detalles
                 ->map(fn (DetalleTraspaso $detalle): array => [
-                    'producto' => $detalle->lote?->producto?->nombre_producto ?? 'Lote',
-                    'lote' => $detalle->lote?->folio ?? '—',
+                    'producto' => data_get($detalle, 'lote.producto.nombre_producto') ?? 'Lote',
+                    'lote' => $detalle->lote->folio,
                     'cantidad' => (int) $detalle->cantidad,
                 ])
                 ->values()

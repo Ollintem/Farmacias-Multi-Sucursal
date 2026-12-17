@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Inventarios;
 
 use App\Models\Inventario;
 use App\Models\Lote;

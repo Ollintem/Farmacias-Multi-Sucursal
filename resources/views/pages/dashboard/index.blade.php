@@ -7,10 +7,10 @@
             $sucursalDashboard = \App\Models\Sucursal::find($sucursalDashboardId);
         }
 
-        $reporteHoy = app(\App\Services\VentasReporteService::class)
+        $reporteHoy = app(\App\Services\Ventas\VentasReporteService::class)
             ->ventasPorDia(now()->toDateString(), $sucursalDashboard?->id);
 
-        $inventarioDashboard = app(\App\Services\InventarioService::class);
+        $inventarioDashboard = app(\App\Services\Inventarios\InventarioService::class);
         $proximosCaducarTodos = $inventarioDashboard->productosProximosACaducar($sucursalDashboard?->id);
         $stockBajoTodos = $inventarioDashboard->productosConStockBajo($sucursalDashboard?->id);
     @endphp
