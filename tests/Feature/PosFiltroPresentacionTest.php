@@ -318,7 +318,7 @@ test('con varias presentaciones el badge solo indica que hay disponibilidad', fu
     $this->assertStringNotContainsString('disponibles', $component->html());
 });
 
-test('con varias presentaciones sin una principal completa no se anuncia disponible', function () {
+test('con varias presentaciones sin una principal completa muestra solo sueltas en naranja', function () {
     [$sucursal, $caja, $blister] = contextoFiltroPresentacion($this);
     $producto = productoFiltroPresentacion($sucursal, $caja, 'Amoxicilina 500mg', '7509000000010');
 
@@ -335,9 +335,10 @@ test('con varias presentaciones sin una principal completa no se anuncia disponi
 
     $html = Livewire::test(PuntoDeVenta::class)->html();
 
-    $this->assertStringNotContainsString('disponibles', $html);
-    $this->assertStringContainsString('Agotado', $html);
-    $this->assertStringContainsString('bg-red-50', $html);
+    $this->assertStringContainsString('Solo sueltas', $html);
+    $this->assertStringNotContainsString('Agotado', $html);
+    $this->assertStringNotContainsString('>disponibles<', $html);
+    $this->assertStringContainsString('bg-orange-50', $html);
 });
 
 test('con varias presentaciones y principal unidad se cuentan las unidades sueltas', function () {

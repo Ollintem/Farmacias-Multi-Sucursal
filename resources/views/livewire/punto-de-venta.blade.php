@@ -282,10 +282,42 @@
 
                             $unidadesPresentacion = max(1, (int) ($relacionVisible?->unidades ?? 1));
                             $stockMostrado = (int) floor($producto->stock_sucursal / $unidadesPresentacion);
+                            $unidadesSueltas = $producto->stock_sucursal % $unidadesPresentacion;
+                            $hayPresentacionVendible = $presentacionesProducto->contains(
+                                fn ($presentacion) => (int) floor($producto->stock_sucursal / max(1, (int) $presentacion->unidades)) >= 1
+                            );
+                            $soloSueltas = $listaPresentaciones && $stockMostrado === 0 && $producto->stock_sucursal > 0 && $hayPresentacionVendible;
 
                             $stockEtiqueta = $listaPresentaciones
-                                ? ($stockMostrado > 0 ? 'disponibles' : 'Agotado')
+                                ? ($stockMostrado > 0 ? 'disponibles' : ($producto->stock_sucursal > 0 ? 'Solo sueltas' : 'Agotado'))
                                 : $stockMostrado.' disp.';
+
+                            $colorStock = 'emerald';
+                            if ($soloSueltas) {
+                                $colorStock = 'orange';
+                            } elseif ($stockMostrado <= 0) {
+                                $colorStock = 'red';
+                            } elseif ($stockMostrado <= 15) {
+                                $colorStock = 'amber';
+                            }
+
+                            $clasesStock = match ($colorStock) {
+                                'orange' => 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/10 dark:text-orange-300 dark:ring-orange-500/20',
+                                'red' => 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/20',
+                                'amber' => 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20',
+                                default => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20',
+                            };
+
+                            $clasePuntoStock = match ($colorStock) {
+                                'orange' => 'bg-orange-500',
+                                'red' => 'bg-red-500',
+                                'amber' => 'bg-amber-500',
+                                default => 'bg-emerald-500',
+                            };
+
+                            $tooltipStock = $soloSueltas
+                                ? '0 '.mb_strtolower($relacionVisible?->presentacion?->presentacion ?? 'presentación').' completas · '.$producto->stock_sucursal.' '.($producto->stock_sucursal === 1 ? 'unidad suelta' : 'unidades sueltas')
+                                : null;
 
                             $etiquetaPresentacion = null;
                             if ($listaPresentaciones) {
@@ -306,6 +338,8 @@
                             @endif
                             @if($producto->solo_caducado)
                                 <span class="absolute right-2 top-2 z-10 rounded-lg bg-red-600 px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-white shadow">Caducado</span>
+                            @elseif($soloSueltas)
+                                <span class="absolute right-2 top-2 z-10 rounded-lg bg-orange-100 px-2 py-0.5 text-[10px] font-extrabold text-orange-800 dark:bg-orange-500/15 dark:text-orange-300" title="{{ $tooltipStock }}">Sueltas</span>
                             @elseif($stockMostrado > 0 && $stockMostrado <= 15)
                                 <span class="absolute right-2 top-2 z-10 rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">¡Últimas!</span>
                             @endif
@@ -379,8 +413,8 @@
                                         </button>
                                     </div>
 
-                                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold ring-1 {{ $stockMostrado <= 0 ? 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/20' : ($stockMostrado <= 15 ? 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20' : 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20') }}">
-                                        <span class="h-1.5 w-1.5 rounded-full {{ $stockMostrado <= 0 ? 'bg-red-500' : ($stockMostrado <= 15 ? 'bg-amber-500' : 'bg-emerald-500') }}"></span>
+                                    <span class="inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold ring-1 {{ $clasesStock }}" @if($tooltipStock) title="{{ $tooltipStock }}" @endif>
+                                        <span class="h-1.5 w-1.5 rounded-full {{ $clasePuntoStock }}"></span>
                                         {{ $stockEtiqueta }}
                                     </span>
                                 </div>
