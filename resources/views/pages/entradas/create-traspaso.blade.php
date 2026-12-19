@@ -3,7 +3,7 @@
         <div class="module-page-inner noti-full noti-formal">
             @include('pages.entradas.components.encabezado-formulario', [
                 'ariaLabel' => 'Acciones de nuevo traspaso',
-                'volverUrl' => route('alertas.index', ['sucursal' => $sucursalLink, 'filtro' => 'traspasos']),
+                'volverUrl' => route('entradas-de-almacen.index', ['sucursal' => $sucursalLink, 'tipo' => 'traspasos']),
             ])
 
             @include('pages.entradas.components.alertas')

@@ -1243,9 +1243,18 @@
                                 activoTarjeta: @js((float) $pagoMixto['tarjeta'] > 0),
                                 activoTransferencia: @js((float) $pagoMixto['transferencia'] > 0),
                                 toggle(metodo) {
-                                    if (metodo === 'efectivo') { this.activoEfectivo = !this.activoEfectivo; if (!this.activoEfectivo) $wire.set('pagoMixto.efectivo', 0); }
-                                    if (metodo === 'tarjeta') { this.activoTarjeta = !this.activoTarjeta; if (!this.activoTarjeta) $wire.set('pagoMixto.tarjeta', 0); }
-                                    if (metodo === 'transferencia') { this.activoTransferencia = !this.activoTransferencia; if (!this.activoTransferencia) $wire.set('pagoMixto.transferencia', 0); }
+                                    if (metodo === 'efectivo') {
+                                        this.activoEfectivo = !this.activoEfectivo;
+                                        if (!this.activoEfectivo) { $wire.set('pagoMixto.efectivo', 0); } else { this.$nextTick(() => this.$refs.efectivoInput?.focus()); }
+                                    }
+                                    if (metodo === 'tarjeta') {
+                                        this.activoTarjeta = !this.activoTarjeta;
+                                        if (!this.activoTarjeta) { $wire.set('pagoMixto.tarjeta', 0); } else { this.$nextTick(() => this.$refs.tarjetaInput?.focus()); }
+                                    }
+                                    if (metodo === 'transferencia') {
+                                        this.activoTransferencia = !this.activoTransferencia;
+                                        if (!this.activoTransferencia) { $wire.set('pagoMixto.transferencia', 0); } else { this.$nextTick(() => this.$refs.transferenciaInput?.focus()); }
+                                    }
                                 }
                             }"
                         >
@@ -1263,8 +1272,8 @@
                             {{-- Filas integradas: toggle + monto en una sola tarjeta por método --}}
                             <div class="space-y-3">
                                 {{-- Efectivo --}}
-                                <div class="flex items-center gap-3 rounded-xl border-2 p-3 transition" :class="activoEfectivo ? 'border-[#0e9384] bg-teal-50 dark:border-emerald-400 dark:bg-emerald-500/15' : 'border-slate-200 bg-white dark:border-slate-600 dark:bg-slate-800'">
-                                    <button type="button" @click="toggle('efectivo')" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border-2 transition" :class="activoEfectivo ? 'border-[#0e9384] bg-[#0e9384] text-white dark:border-emerald-400 dark:bg-emerald-500' : 'border-slate-300 bg-slate-100 text-slate-400 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-400'">
+                                <div @click="toggle('efectivo')" class="flex cursor-pointer items-center gap-3 rounded-xl border-2 p-3 transition" :class="activoEfectivo ? 'border-[#0e9384] bg-teal-50 dark:border-emerald-400 dark:bg-emerald-500/15' : 'border-slate-200 bg-white dark:border-slate-600 dark:bg-slate-800'">
+                                    <button type="button" @click.stop="toggle('efectivo')" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border-2 transition" :class="activoEfectivo ? 'border-[#0e9384] bg-[#0e9384] text-white dark:border-emerald-400 dark:bg-emerald-500' : 'border-slate-300 bg-slate-100 text-slate-400 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-400'">
                                         <span x-show="!activoEfectivo" class="text-sm">💵</span>
                                         <svg x-show="activoEfectivo" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                                     </button>
@@ -1274,13 +1283,13 @@
                                     </div>
                                     <div class="relative w-32 shrink-0">
                                         <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-bold" :class="activoEfectivo ? 'text-[#0c9f9c]' : 'text-slate-400'">$</span>
-                                        <input type="number" min="0" step="0.01" wire:model.live="pagoMixto.efectivo" :disabled="!activoEfectivo" placeholder="0.00" class="w-full rounded-lg border py-2 pl-7 pr-2 text-right text-sm font-bold outline-none transition disabled:cursor-not-allowed disabled:opacity-40" :class="activoEfectivo ? 'border-slate-300 bg-white text-slate-800 focus:border-[#0c9f9c] focus:ring-2 focus:ring-[#0c9f9c]/20 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-100' : 'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-600 dark:bg-slate-700'">
+                                        <input type="number" min="0" step="0.01" x-ref="efectivoInput" @click.stop wire:model.live="pagoMixto.efectivo" :disabled="!activoEfectivo" placeholder="0.00" class="w-full rounded-lg border py-2 pl-7 pr-2 text-right text-sm font-bold outline-none transition disabled:cursor-not-allowed disabled:opacity-40" :class="activoEfectivo ? 'border-slate-300 bg-white text-slate-800 focus:border-[#0c9f9c] focus:ring-2 focus:ring-[#0c9f9c]/20 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-100' : 'border-slate-200 bg-slate-50 text-slate-400 pointer-events-none dark:border-slate-600 dark:bg-slate-700'">
                                     </div>
                                 </div>
 
                                 {{-- Tarjeta --}}
-                                <div class="flex items-center gap-3 rounded-xl border-2 p-3 transition" :class="activoTarjeta ? 'border-[#0e9384] bg-teal-50 dark:border-emerald-400 dark:bg-emerald-500/15' : 'border-slate-200 bg-white dark:border-slate-600 dark:bg-slate-800'">
-                                    <button type="button" @click="toggle('tarjeta')" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border-2 transition" :class="activoTarjeta ? 'border-[#0e9384] bg-[#0e9384] text-white dark:border-emerald-400 dark:bg-emerald-500' : 'border-slate-300 bg-slate-100 text-slate-400 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-400'">
+                                <div @click="toggle('tarjeta')" class="flex cursor-pointer items-center gap-3 rounded-xl border-2 p-3 transition" :class="activoTarjeta ? 'border-[#0e9384] bg-teal-50 dark:border-emerald-400 dark:bg-emerald-500/15' : 'border-slate-200 bg-white dark:border-slate-600 dark:bg-slate-800'">
+                                    <button type="button" @click.stop="toggle('tarjeta')" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border-2 transition" :class="activoTarjeta ? 'border-[#0e9384] bg-[#0e9384] text-white dark:border-emerald-400 dark:bg-emerald-500' : 'border-slate-300 bg-slate-100 text-slate-400 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-400'">
                                         <span x-show="!activoTarjeta" class="text-sm">💳</span>
                                         <svg x-show="activoTarjeta" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                                     </button>
@@ -1290,14 +1299,14 @@
                                     </div>
                                     <div class="relative w-32 shrink-0">
                                         <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-bold" :class="activoTarjeta ? 'text-[#0c9f9c]' : 'text-slate-400'">$</span>
-                                        <input type="number" min="0" step="0.01" wire:model.live="pagoMixto.tarjeta" :disabled="!activoTarjeta" placeholder="0.00" class="w-full rounded-lg border py-2 pl-7 pr-2 text-right text-sm font-bold outline-none transition disabled:cursor-not-allowed disabled:opacity-40" :class="activoTarjeta ? 'border-slate-300 bg-white text-slate-800 focus:border-[#0c9f9c] focus:ring-2 focus:ring-[#0c9f9c]/20 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-100' : 'border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-600 dark:bg-slate-700'">
+                                        <input type="number" min="0" step="0.01" x-ref="tarjetaInput" @click.stop wire:model.live="pagoMixto.tarjeta" :disabled="!activoTarjeta" placeholder="0.00" class="w-full rounded-lg border py-2 pl-7 pr-2 text-right text-sm font-bold outline-none transition disabled:cursor-not-allowed disabled:opacity-40" :class="activoTarjeta ? 'border-slate-300 bg-white text-slate-800 focus:border-[#0c9f9c] focus:ring-2 focus:ring-[#0c9f9c]/20 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-100' : 'border-slate-200 bg-slate-50 text-slate-400 pointer-events-none dark:border-slate-600 dark:bg-slate-700'">
                                     </div>
                                 </div>
 
                                 {{-- Transferencia --}}
-                                <div class="rounded-xl border-2 p-3 transition space-y-3" :class="activoTransferencia ? 'border-[#0e9384] bg-teal-50 dark:border-emerald-400 dark:bg-emerald-500/15' : 'border-slate-200 bg-white dark:border-slate-600 dark:bg-slate-800'">
+                                <div @click="toggle('transferencia')" class="cursor-pointer rounded-xl border-2 p-3 transition space-y-3" :class="activoTransferencia ? 'border-[#0e9384] bg-teal-50 dark:border-emerald-400 dark:bg-emerald-500/15' : 'border-slate-200 bg-white dark:border-slate-600 dark:bg-slate-800'">
                                     <div class="flex items-center gap-3">
-                                        <button type="button" @click="toggle('transferencia')" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border-2 transition" :class="activoTransferencia ? 'border-[#0e9384] bg-[#0e9384] text-white dark:border-emerald-400 dark:bg-emerald-500' : 'border-slate-300 bg-slate-100 text-slate-400 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-400'">
+                                        <button type="button" @click.stop="toggle('transferencia')" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border-2 transition" :class="activoTransferencia ? 'border-[#0e9384] bg-[#0e9384] text-white dark:border-emerald-400 dark:bg-emerald-500' : 'border-slate-300 bg-slate-100 text-slate-400 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-400'">
                                             <span x-show="!activoTransferencia" class="text-sm">🏦</span>
                                             <svg x-show="activoTransferencia" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                                         </button>
@@ -1308,14 +1317,14 @@
                                         <div class="relative w-32 shrink-0" x-show="activoTransferencia">
                                             @if($tieneDatosBancarios)
                                                 <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#0c9f9c]">$</span>
-                                                <input type="number" min="0" step="0.01" wire:model.live="pagoMixto.transferencia" placeholder="0.00" class="w-full rounded-lg border border-slate-300 bg-white py-2 pl-7 pr-2 text-right text-sm font-bold text-slate-800 focus:border-[#0c9f9c] focus:ring-2 focus:ring-[#0c9f9c]/20 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-100">
+                                                <input type="number" min="0" step="0.01" x-ref="transferenciaInput" @click.stop wire:model.live="pagoMixto.transferencia" placeholder="0.00" class="w-full rounded-lg border border-slate-300 bg-white py-2 pl-7 pr-2 text-right text-sm font-bold text-slate-800 focus:border-[#0c9f9c] focus:ring-2 focus:ring-[#0c9f9c]/20 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-100">
                                             @else
                                                 <span class="block w-full py-2 text-center text-xs font-bold text-slate-400">—</span>
                                             @endif
                                         </div>
                                         <div x-show="!activoTransferencia" class="w-32 shrink-0 text-right text-sm font-bold text-slate-400">--</div>
                                     </div>
-                                    <div x-show="activoTransferencia" x-collapse>
+                                    <div x-show="activoTransferencia" x-collapse @click.stop>
                                         @if(! $tieneDatosBancarios && $esSuperAdmin)
                                             <div class="rounded-lg border border-teal-200 bg-white p-3 dark:border-teal-700/30 dark:bg-slate-900">
                                                 <p class="text-xs font-bold text-teal-800 dark:text-teal-200">Datos bancarios no configurados</p>

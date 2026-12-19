@@ -46,7 +46,7 @@
     @endif
 
     @if($mostrarLotes)
-        <div x-show="modalAbierto" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display:none;">
+        <div x-show="modalAbierto" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="entradas-modal-shift fixed inset-0 z-50 flex items-center justify-center p-4" style="display:none;">
             <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" @click="cerrarModal()"></div>
             <div x-show="modalAbierto" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="relative flex max-h-[85vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-800" @click.stop @keydown.escape.window="cerrarModal()">
                 <header class="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-5 py-4 dark:border-slate-700 dark:bg-slate-900/40">
@@ -69,7 +69,7 @@
                         </div>
                     </div>
 
-                    <div class="entradas-tabla-wrap !rounded-none !border-0 flex-1 overflow-auto">
+                    <div class="entradas-tabla-wrap !max-h-none !rounded-none !border-0 flex-1 min-h-0 overflow-auto">
                         <table class="entradas-tabla !min-w-[860px]">
                             <thead>
                                 <tr>

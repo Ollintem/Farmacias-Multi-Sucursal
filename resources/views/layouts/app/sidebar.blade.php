@@ -99,12 +99,12 @@
                 </flux:sidebar.item>
                 @endif
                 @if($puedeVerModulo('Inventario'))
-                <flux:sidebar.item icon="cube" :href="route('inventario.productos')" :current="request()->routeIs('inventario.*')" wire:navigate.hover data-erp-label="inventario stock productos lotes" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="cube" :href="route('inventario.productos')" :current="request()->routeIs('inventario.*', 'lotes.*')" wire:navigate.hover data-erp-label="inventario stock productos lotes" style="--i: {{ $navIdx++ }}">
                     Inventario
                 </flux:sidebar.item>
                 @endif
                 @if($puedeVerModulo('Entradas de almacén'))
-                <flux:sidebar.item icon="inbox-arrow-down" :href="route('entradas-de-almacen.index')" :current="request()->routeIs('entradas-de-almacen.*')" wire:navigate.hover data-erp-label="entradas almacen compras traspasos" style="--i: {{ $navIdx++ }}">
+                <flux:sidebar.item icon="inbox-arrow-down" :href="route('entradas-de-almacen.index')" :current="request()->routeIs('entradas-de-almacen.*', 'compras.*', 'traspasos.*')" wire:navigate.hover data-erp-label="entradas almacen compras traspasos" style="--i: {{ $navIdx++ }}">
                     Entradas de almacén
                 </flux:sidebar.item>
                 @endif
@@ -1007,6 +1007,22 @@
                 }, true);
 
                 window.addEventListener('pageshow', ocultar);
+            })();
+
+            // La rueda del ratón nunca modifica campos numéricos: se previene
+            // el "spin" nativo del navegador (Chrome con el foco puesto y
+            // Firefox al pasar el cursor) y se libera el foco, de modo que la
+            // misma rueda siga desplazando la página con normalidad. El valor
+            // solo cambia tecleando o con las flechas del propio campo.
+            (() => {
+                if (window.__farmaWheelNumericos) return;
+                window.__farmaWheelNumericos = true;
+                document.addEventListener('wheel', (evento) => {
+                    if (evento.target instanceof HTMLInputElement && evento.target.type === 'number') {
+                        evento.preventDefault();
+                        evento.target.blur();
+                    }
+                }, { passive: false });
             })();
         </script>
 

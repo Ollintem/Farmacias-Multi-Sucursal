@@ -336,7 +336,7 @@ test('solo la sucursal origen puede cancelar el traspaso', function () {
     expect($traspaso->fresh()->estado)->toBe('pendiente');
 });
 
-test('entradas separa solicitudes recibidas y traspasos solicitados', function () {
+test('entradas separa traspasos por recibir y por enviar', function () {
     [$origen, $destino] = crearContextoTraspaso($this);
     $usuario = User::where('id_sucursal', $origen->id)->first();
 
@@ -361,16 +361,14 @@ test('entradas separa solicitudes recibidas y traspasos solicitados', function (
 
     $posRecibido = strpos($contenido, "T-{$recibido->id}");
     $posSolicitado = strpos($contenido, "T-{$solicitado->id}");
-    $posSolicitudes = strpos($contenido, 'Solicitudes de traspasos');
-    $posSolicitados = strpos($contenido, 'Traspasos solicitados');
 
     expect($posRecibido)->not->toBeFalse()
         ->and($posSolicitado)->not->toBeFalse()
-        ->and($posSolicitudes)->not->toBeFalse()
-        ->and($posSolicitados)->not->toBeFalse()
-        ->and($posSolicitudes < $posRecibido)->toBeTrue()
-        ->and($posRecibido < $posSolicitados)->toBeTrue()
-        ->and($posSolicitados < $posSolicitado)->toBeTrue();
+        // El modal «Traspasos por recibir» se imprime antes que el de
+        // «Traspasos por enviar»: la fila recibida debe aparecer primero.
+        ->and($posRecibido < $posSolicitado)->toBeTrue()
+        ->and(strpos($contenido, 'Traspasos por recibir'))->not->toBeFalse()
+        ->and(strpos($contenido, 'Traspasos por enviar'))->not->toBeFalse();
 });
 
 function usuarioCajeroEntradas(Sucursal $sucursal): User

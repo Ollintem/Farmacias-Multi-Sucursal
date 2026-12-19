@@ -123,7 +123,7 @@
                     </form>
                 </div>
 
-                <div class="entradas-tabla-wrap !border-0">
+                <div class="entradas-tabla-wrap !max-h-none !border-0">
                     <div class="overflow-x-auto">
                         <table class="entradas-tabla !min-w-[860px]">
                             <thead>

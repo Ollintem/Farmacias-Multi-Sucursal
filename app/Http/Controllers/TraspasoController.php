@@ -281,7 +281,8 @@ class TraspasoController extends Controller
      * descontarse: la salida ya ocurrió al enviar. Solo procede una vez.
      *
      * Entrada: id del traspaso en tránsito donde la sucursal activa es el destino.
-     * Salida: redirección a alertas con mensaje de resultado.
+     * Salida: redirección de vuelta a la vista donde se respondió (Entradas,
+     *         Alertas o el centro de notificaciones) con mensaje de resultado.
      */
     public function aceptar(Request $request, Traspaso $traspaso): RedirectResponse
     {
@@ -313,10 +314,7 @@ class TraspasoController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('alertas.index', [
-            'sucursal' => $traspaso->sucursal_b,
-            'filtro' => 'traspasos',
-        ])->with('success', "Traspaso T-{$traspaso->id} aceptado. Inventario actualizado.");
+        return back()->with('success', "Traspaso T-{$traspaso->id} aceptado. Inventario actualizado.");
     }
 
     /**
@@ -326,7 +324,8 @@ class TraspasoController extends Controller
      * marcarlo rechazado; si sigue pendiente no hay nada que devolver.
      *
      * Entrada: id del traspaso y motivo de rechazo opcional.
-     * Salida: redirección a alertas con mensaje de resultado.
+     * Salida: redirección de vuelta a la vista donde se respondió (Entradas,
+     *         Alertas o el centro de notificaciones) con mensaje de resultado.
      */
     public function rechazar(Request $request, Traspaso $traspaso): RedirectResponse
     {
@@ -361,10 +360,7 @@ class TraspasoController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('alertas.index', [
-            'sucursal' => $traspaso->sucursal_b,
-            'filtro' => 'traspasos',
-        ])->with('success', "Traspaso T-{$traspaso->id} rechazado.");
+        return back()->with('success', "Traspaso T-{$traspaso->id} rechazado.");
     }
 
     /**

@@ -7,7 +7,7 @@
     $puedeVerReportes = (bool) ($usuarioDashboard?->puedeVerModulo('Reportes') ?? false);
 @endphp
 
-<section class="dashboard-hero relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br from-[#0b3b35] via-[#0e5f56] to-[#0e9384] p-5 shadow-2xl shadow-teal-950/20 sm:p-6" aria-label="Bienvenida al tablero">
+<section class="dashboard-hero shrink-0 relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br from-[#0b3b35] via-[#0e5f56] to-[#0e9384] p-5 shadow-2xl shadow-teal-950/20 sm:p-6" aria-label="Bienvenida al tablero">
     <div class="dashboard-hero-orb dashboard-hero-orb--a" aria-hidden="true"></div>
     <div class="dashboard-hero-orb dashboard-hero-orb--b" aria-hidden="true"></div>
     <div class="dashboard-hero-shine" aria-hidden="true"></div>

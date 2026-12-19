@@ -1,5 +1,5 @@
 <x-layouts::app :title="__('Lotes y caducidades')">
-    <div class="module-page pos-page noti-page relative isolate !overflow-hidden scrollbar-hide">
+    <div class="module-page pos-page noti-page inventario-page relative isolate !overflow-hidden scrollbar-hide">
         {{-- Fondo agua POS — idéntico a Punto de venta (livewire/punto-de-venta) --}}
         <div class="pos-water" aria-hidden="true">
             <div class="pos-water-gradient"></div>

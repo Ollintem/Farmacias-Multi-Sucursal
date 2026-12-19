@@ -1195,6 +1195,14 @@ body:has([data-flux-main] > .pos-page) {
     display: flex;
     flex-direction: column;
     min-height: 0;
+    /* Scroll interno invisible: mismas barritas ocultas que usa main,
+       para que deslizar se sienta exactamente igual que antes. */
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.module-page.pos-page .module-page-inner::-webkit-scrollbar {
+    display: none;
 }
 
 /* Por debajo de lg el gap entre bloques se compacta; en lg+ se conserva 1rem. */
@@ -3012,6 +3020,21 @@ html:not(.dark) .farma-topbar {
 
     .entradas-tabla-wrap--modal {
         max-height: 72vh;
+    }
+}
+
+/* Modales de entradas: en escritorio el panel se centra sobre el área de
+   contenido (a la derecha del sidebar), desplazándose según el estado del
+   sidebar de Flux: expandido w-64 (16rem) / colapsado w-14 (3.5rem). En
+   móvil el sidebar es off-canvas y no desplaza. El backdrop sigue cubriendo
+   toda la ventana, así que el sidebar queda atenuado y sin clics. */
+@media (min-width: 1024px) {
+    body:not(:has([data-flux-sidebar-collapsed-desktop])) .entradas-modal-shift {
+        padding-left: 16rem;
+    }
+
+    body:has([data-flux-sidebar-collapsed-desktop]) .entradas-modal-shift {
+        padding-left: 3.5rem;
     }
 }
 

@@ -30,7 +30,7 @@
     @include('pages.entradas.components.lotes-traspaso')
 
     @include('pages.entradas.components.acciones-formulario', [
-        'cancelRoute' => route('alertas.index', ['sucursal' => $sucursalLink, 'filtro' => 'traspasos']),
+        'cancelRoute' => route('entradas-de-almacen.index', ['sucursal' => $sucursalLink, 'tipo' => 'traspasos']),
         'submitLabel' => 'Enviar solicitud',
     ])
 </form>

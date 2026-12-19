@@ -430,7 +430,7 @@
                                             <label class="mb-2 block text-sm font-medium">Unidades en esta presentación <span class="text-red-500">*</span></label>
                                             <input
                                                 type="number"
-                                                min="1"
+                                                x-bind:min="esUnidad(fila.id_presentacion) ? 1 : 2"
                                                 :readonly="unidadesBloqueadas(indice)"
                                                 :name="'presentaciones[' + indice + '][unidades]'"
                                                 x-model="fila.unidades"
@@ -438,8 +438,10 @@
                                                 x-bind:class="unidadesBloqueadas(indice) ? 'cursor-not-allowed opacity-70' : ''"
                                                 placeholder="Ej. 10"
                                                 required
+                                                x-on:blur="revisarUnidades(indice)"
                                             >
                                             <span x-show="esUnidad(fila.id_presentacion)" x-cloak class="mt-1 block text-xs text-slate-400">La unidad siempre vale 1.</span>
+                                            <span x-show="!esUnidad(fila.id_presentacion) && fila.id_presentacion !== ''" x-cloak class="mt-1 block text-xs text-slate-400">Las cajas y otras presentaciones deben contener más de 1 unidad.</span>
                                             <span x-show="presentacionesQuitadas" x-cloak class="mt-1 block text-xs text-slate-400">Las unidades quedan bloqueadas al quitar las presentaciones.</span>
                                         </div>
 
@@ -631,6 +633,42 @@
                     </div>
                 </div>
 
+                {{-- Modal: una presentación no puede contener solo 1 unidad --}}
+                <div
+                    x-show="avisoUnidades !== null"
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0"
+                    x-transition:enter-end="opacity-100"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="opacity-100"
+                    x-transition:leave-end="opacity-0"
+                    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+                    style="display:none;"
+                    x-cloak
+                >
+                    <div class="fixed inset-0 bg-black/50 backdrop-blur-sm" x-on:click="cerrarAvisoUnidades()"></div>
+
+                    <div
+                        class="relative w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-2xl backdrop-blur-sm dark:border-slate-700/60 dark:bg-slate-800/95 sm:p-6"
+                        x-on:click.stop
+                    >
+                        <div class="mb-5 flex items-start justify-between gap-3">
+                            <h2 class="text-lg font-bold leading-snug">Una presentación debe contener más de 1 unidad</h2>
+                            <button type="button" x-on:click="cerrarAvisoUnidades()" class="opacity-50 transition hover:opacity-100">
+                                <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+
+                        <p class="text-sm text-slate-600 dark:text-slate-300">
+                            Una caja (u otra presentación) no puede contener solo 1 unidad. Si quieres vender este producto por pieza, usa la opción «Solo por unidad»; o agrega otra presentación aparte de la caja.
+                        </p>
+
+                        <div class="mt-6 flex justify-end gap-3">
+                            <button type="button" x-on:click="cerrarAvisoUnidades()" class="theme-button theme-button-primary">Entendido</button>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- Modal: nueva categoría / nueva presentación --}}
                 <div
                     x-show="modalAbierto"
@@ -709,6 +747,7 @@
                 confirmarQuitarPresentaciones: false,
                 confirmarAgregarPresentacion: false,
                 presentacionesQuitadas: @json($soloUnidadInicial),
+                avisoUnidades: null,
 
                 agregarFila() {
                     if (this.presentacionesQuitadas) {
@@ -894,18 +933,63 @@
                     return presentacion ? presentacion.presentacion.toLowerCase() === 'unidad' : false;
                 },
 
+                revisarUnidades(indice) {
+                    const fila = this.filas[indice];
+
+                    if (!fila || this.presentacionesQuitadas || this.esUnidad(fila.id_presentacion)) {
+                        return;
+                    }
+
+                    if (Number(fila.unidades) === 1) {
+                        fila.unidades = '';
+                        this.abrirAvisoUnidades(indice);
+                    }
+                },
+
+                abrirAvisoUnidades(indice) {
+                    this.avisoUnidades = indice;
+                    this.dropdownAbierto = null;
+                },
+
+                cerrarAvisoUnidades() {
+                    const indice = this.avisoUnidades;
+                    this.avisoUnidades = null;
+
+                    if (indice === null || indice === undefined) {
+                        return;
+                    }
+
+                    this.$nextTick(() => {
+                        this.$refs.formulario.querySelector('[name="presentaciones[' + indice + '][unidades]"]')?.focus();
+                    });
+                },
+
                 validarFormulario() {
                     this.errorCategoria = this.categoriaSeleccionada === '' ? 'Selecciona una categoría' : '';
 
-                    let faltanPresentaciones = false;
-                    this.filas.forEach((fila) => {
+                    let bloqueado = false;
+                    this.filas.forEach((fila, indice) => {
                         if (fila.id_presentacion === '') {
                             fila.error = 'Selecciona una presentación';
-                            faltanPresentaciones = true;
+                            bloqueado = true;
+
+                            return;
+                        }
+
+                        if (!this.esUnidad(fila.id_presentacion) && Number(fila.unidades) === 1) {
+                            fila.error = 'Debe contener más de 1 unidad';
+                            bloqueado = true;
+                            this.abrirAvisoUnidades(indice);
+
+                            return;
+                        }
+
+                        if (fila.error === 'Selecciona una presentación' || fila.error === 'Debe contener más de 1 unidad') {
+                            fila.error = '';
                         }
                     });
 
-                    if (this.errorCategoria !== '' || faltanPresentaciones) {
+                    if (this.errorCategoria !== '' || bloqueado) {
                         return;
                     }
 

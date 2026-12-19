@@ -368,7 +368,37 @@ class InventarioController extends Controller
             'id_categoria' => ['required', 'exists:categorias,id'],
             'descripcion' => ['nullable', 'string'],
             'es_controlado' => ['boolean'],
-            'presentaciones' => ['required', 'array', 'min:1'],
+            'presentaciones' => [
+                'required',
+                'array',
+                'min:1',
+                // La «unidad» se admite con 1 unidad; el resto de presentaciones
+                // exige al menos 2: una caja (u otra presentación) de 1 pieza no
+                // tiene sentido — para vender por pieza existe «Solo por unidad».
+                function (string $attribute, array $value, \Closure $fail): void {
+                    $unidadId = PresentacionProducto::query()
+                        ->whereRaw('lower(presentacion) = ?', ['unidad'])
+                        ->value('id');
+
+                    if ($unidadId === null) {
+                        return;
+                    }
+
+                    $nombres = PresentacionProducto::query()
+                        ->whereIn('id', array_column($value, 'id_presentacion'))
+                        ->pluck('presentacion', 'id');
+
+                    foreach ($value as $fila) {
+                        $id = (int) ($fila['id_presentacion'] ?? 0);
+                        $unidades = (int) ($fila['unidades'] ?? 0);
+
+                        if ($id > 0 && $id !== (int) $unidadId && $unidades === 1) {
+                            $nombre = (string) ($nombres[$id] ?? 'esta presentación');
+                            $fail("La presentación «{$nombre}» debe contener más de 1 unidad. Para vender por pieza usa «Solo por unidad» o agrega otra presentación.");
+                        }
+                    }
+                },
+            ],
             'presentaciones.*.id_presentacion' => [
                 'required',
                 'distinct',
