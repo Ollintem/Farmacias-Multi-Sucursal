@@ -130,7 +130,7 @@
     </header>
 
     {{-- Barra superior de búsqueda — en escritorio vive en el topbar, aquí solo móvil --}}
-    <div class="module-card !p-0 overflow-hidden border border-white/60 dark:border-white/10 !bg-white/70 backdrop-blur-xl supports-[backdrop-filter]:!bg-white/60 shadow-sm md:hidden">
+    <div class="module-card shrink-0 !p-0 overflow-hidden border border-white/60 dark:border-white/10 !bg-white/70 backdrop-blur-xl supports-[backdrop-filter]:!bg-white/60 shadow-sm md:hidden">
         <div class="flex flex-col">
             {{-- Fila búsqueda --}}
             <div class="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-2 dark:border-slate-600 dark:bg-slate-800">
@@ -155,9 +155,9 @@
     </div>
 
     {{-- Área de productos + carrito — catálogo y carrito lado a lado, misma altura --}}
-    <div class="grid grow min-h-0 gap-6 md:grid-cols-[minmax(0,1fr)_360px] items-stretch">
+    <div class="grid flex-1 min-h-0 grid-rows-1 gap-6 md:grid-cols-[minmax(0,1fr)_360px] items-stretch">
         {{-- Catálogo ordenado (izquierda) — cristal para ver fondo agua --}}
-        <div class="order-1 module-card pos-glass-highlight min-w-0 !p-0 overflow-hidden flex flex-col min-h-[520px] lg:min-h-[640px] h-full !bg-white/70 backdrop-blur-xl supports-[backdrop-filter]:!bg-white/60 border-white/50 shadow-xl shadow-teal-900/5 dark:!bg-slate-800/60 dark:border-white/10">
+        <div class="order-1 module-card pos-glass-highlight min-w-0 !p-0 overflow-hidden flex flex-col h-full !bg-white/70 backdrop-blur-xl supports-[backdrop-filter]:!bg-white/60 border-white/50 shadow-xl shadow-teal-900/5 dark:!bg-slate-800/60 dark:border-white/10">
             {{-- Filtros de presentación: bajo el buscador principal, justo sobre el catálogo --}}
             <div
                 class="flex shrink-0 items-center gap-3 border-b border-white/50 bg-white/50 backdrop-blur-sm supports-[backdrop-filter]:bg-white/40 px-4 py-2 dark:border-white/10 dark:bg-slate-800/40"
@@ -241,7 +241,7 @@
                     {{ $productos->count() }} {{ Str::plural('producto', $productos->count()) }}
                 </span>
             </div>
-            <div class="relative flex-1 overflow-y-auto overscroll-contain scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-600">
+            <div class="relative flex-1 min-h-0 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 dark:scrollbar-thumb-slate-600">
             <div
                 wire:loading
                 wire:target="busqueda"
@@ -428,7 +428,7 @@
         </div>
 
         {{-- Carrito (derecha, misma altura que catálogo) --}}
-        <div class="order-2 module-card pos-glass-highlight hidden min-w-0 flex-col overflow-hidden !p-0 md:flex min-h-[520px] md:min-h-[640px] h-full self-stretch !bg-white/75 backdrop-blur-xl supports-[backdrop-filter]:!bg-white/65 border-white/50 shadow-xl shadow-teal-900/5 dark:!bg-slate-800/60 dark:border-white/10">
+        <div class="order-2 module-card pos-glass-highlight hidden min-w-0 flex-col overflow-hidden !p-0 md:flex h-full self-stretch !bg-white/75 backdrop-blur-xl supports-[backdrop-filter]:!bg-white/65 border-white/50 shadow-xl shadow-teal-900/5 dark:!bg-slate-800/60 dark:border-white/10">
             {{-- Header del carrito — cristal --}}
             <div class="flex items-center justify-between border-b border-white/50 bg-white/60 backdrop-blur-md supports-[backdrop-filter]:bg-white/40 px-5 py-4 dark:border-white/10 dark:bg-slate-800/40">
                 <div>
@@ -447,7 +447,7 @@
             </div>
 
             {{-- Lista de productos en carrito --}}
-            <div class="flex-1 overflow-y-auto px-5 py-3">
+            <div class="flex-1 min-h-0 overflow-y-auto px-5 py-3">
                 @if(empty($carrito))
                     <div class="flex flex-col items-center justify-center py-16 text-center">
                         <svg class="mb-3 h-14 w-14 text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -694,7 +694,7 @@
                 </div>
 
                 {{-- Lista --}}
-                <div class="flex-1 overflow-y-auto px-5 py-3">
+                <div class="flex-1 min-h-0 overflow-y-auto px-5 py-3">
                     @if(empty($carrito))
                         <div class="flex flex-col items-center justify-center py-16 text-center">
                             <svg class="mb-3 h-14 w-14 text-slate-300 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

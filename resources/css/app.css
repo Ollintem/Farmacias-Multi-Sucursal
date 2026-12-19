@@ -989,7 +989,10 @@ select.theme-input option {
         radial-gradient(ellipse 800px 380px at 12% 100%, rgba(6,182,212,0.05) 0%, transparent 60%),
         radial-gradient(ellipse 600px 320px at 88% 100%, rgba(14,147,132,0.04) 0%, transparent 65%);
 }
-.module-page > * {
+/* Se excluye a los hijos flotantes (.fixed): este CSS sin capa pisaría
+   su utilidad position:fixed de Tailwind (capa utilities) y los dejaría
+   dentro del flujo, atrapados al final del contenido desplegado. */
+.module-page > *:not(.fixed) {
     position: relative;
     z-index: 1;
 }
@@ -1162,6 +1165,9 @@ body:has([data-flux-main] > .pos-page) {
     scrollbar-width: none;
     display: flex;
     flex-direction: column;
+    /* Altura definida: la página mide exactamente main y el catálogo hace
+       el scroll interno; main ya no necesita desplazarse. */
+    height: 100%;
 }
 
 .module-page.pos-page::-webkit-scrollbar {
@@ -1183,11 +1189,12 @@ body:has([data-flux-main] > .pos-page) {
 .module-page.pos-page .module-page-inner {
     max-width: none;
     gap: 1rem;
-    /* Sin min-height: la altura la da main (grid 1fr con body a 100dvh) y el
-       flex:1 de .noti-full llena la página; el contenido mínimo de las
-       tarjetas (520px) marca el piso y main se encarga del scroll si no cabe. */
+    /* Con la página a altura definida, el flex:1 de .noti-full llena main y
+       el min-height:0 deja que la tarjeta encoja en vez de desbordar:
+       el único scroll real pasa dentro de la lista de productos. */
     display: flex;
     flex-direction: column;
+    min-height: 0;
 }
 
 /* Por debajo de lg el gap entre bloques se compacta; en lg+ se conserva 1rem. */
